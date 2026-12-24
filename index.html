@@ -1980,7 +1980,7 @@
       wctx.putImageData(id,0,0);
       addSoftness(work,(preset.soft||0)*(settings.intensity/100),
                   geomActive(geom));
-      addHalation(work, settings.halation*(settings.intensity/100),
+      addClarity(work,(preset.clarity||0)*(settings.intensity/100)); addHalation(work, settings.halation*(settings.intensity/100),
                   geomActive(geom));
       if(state.dateStamp) drawDateStamp(work,photo);
       var result=composeFrame(work,photo);
