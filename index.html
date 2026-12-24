@@ -827,7 +827,7 @@
     <main class="empty" id="emptyState">
       <div class="brand">
         <div class="wordmark"><span class="kr">암실<i>.</i></span><span class="en">DARKROOM EDITION</span></div>
-        <div class="hint">FUJI · RICOH · LEICA — <b>65 FILMS</b></div>
+        <div class="hint">FUJI · RICOH · LEICA — <b>66 FILMS</b></div>
       </div>
       <section class="drop" id="dropZone" aria-label="사진 올리기">
         <div class="badge-spin" aria-hidden="true">
@@ -840,7 +840,7 @@
         <div class="hero-grid">
           <h1>어둠 속에서<br/><span class="serif-i">색을 고르는</span><br/><span class="outline">시간.</span></h1>
           <div class="hero-side">
-            <p>후지·리코·라이카의 결을 <b>65가지</b>로 나눠 담았다.</p>
+            <p>후지·리코·라이카의 결을 <b>66가지</b>로 나눠 담았다.</p>
             <div class="drop-actions">
               <button type="button" class="btn primary" id="chooseBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
@@ -865,10 +865,10 @@
       <p class="mq-hint">◂ ▸ 옆으로 밀어보고, 필름을 눌러보면 <b>샘플 사진</b>에 바로 입혀져요</p>
       <div class="film-names">
         <div><div class="fn-top"><b>후지 X-E5</b><span class="fn-count">21</span></div><span>필름 시뮬레이션 20종 + 레시피 1종<br/>Classic Neg. · HANABI FILM RECIPE</span></div>
-        <div><div class="fn-top"><b>리코 GR IV</b><span class="fn-count">14</span></div><span>이미지 컨트롤 14종<br/>Negative Film · Hi-Contrast B&amp;W</span></div>
+        <div><div class="fn-top"><b>리코 GR IV</b><span class="fn-count">15</span></div><span>이미지 컨트롤 14종 + 스트리트 프리셋 1종<br/>RICOH STREET · Negative Film</span></div>
         <div><div class="fn-top"><b>라이카 룩</b><span class="fn-count">21</span></div><span>룩 21종<br/>Brass · Teal · Greg Williams</span></div>
       </div>
-      <p class="empty-foot">암실 <b>DARKROOM EDITION</b> · <b>65 FILMS</b> · <b>8 FRAMES</b> · EXIF 자동 인식 · 고해상도 저장</p>
+      <p class="empty-foot">암실 <b>DARKROOM EDITION</b> · <b>66 FILMS</b> · <b>8 FRAMES</b> · EXIF 자동 인식 · 고해상도 저장</p>
     </main>
 
     <!-- ===== editor ===== -->
@@ -1103,7 +1103,7 @@
       return { id:id, group:group, name:name, desc:desc,
         v:Object.assign({exposure:0,contrast:0,highlights:0,shadows:0,temp:0,tint:0,
           saturation:0,fade:0,grain:0,vignette:0,halation:0},v),
-        mix:o.mix||IDENTITY, vib:o.vib||0, soft:o.soft||0,
+        mix:o.mix||IDENTITY, vib:o.vib||0, soft:o.soft||0, clarity:o.clarity||0,
         shadowTint:o.st||[0,0,0], highTint:o.ht||[0,0,0], mono:o.mono||null };
     }
     function bwMix(r,g,b){ return {r:[r,g,b],g:[r,g,b],b:[r,g,b]}; }
@@ -1179,7 +1179,7 @@
 
     /* Ricoh GR IV: image controls (custom slots excluded) */
     PRESETS.push(
-      mk("r-standard","ricoh","Standard","자연스러운 표준",
+      mk("r-ricoh-street","ricoh","RICOH STREET","따뜻한 햇빛 · 깊게 눌린 그림자 · 진한 거리 색",         {exposure:-0.04,contrast:38,highlights:-14,shadows:-34,temp:14,tint:-4,          saturation:26,grain:8,vignette:14},         {vib:16,clarity:45,          mix:{r:[1.07,-0.02,-0.02],g:[-0.03,1.06,-0.01],b:[-0.02,0.02,1.02]},          st:[-0.025,0.005,0.04],ht:[0.055,0.028,-0.05]}),       mk("r-standard","ricoh","Standard","자연스러운 표준",
         {contrast:8,saturation:2,highlights:-8,shadows:4}),
       mk("r-vivid","ricoh","Vivid","밝고 선명 · 강한 대비",
         {contrast:26,saturation:34,highlights:-10,shadows:-6},{vib:10}),
@@ -1450,7 +1450,7 @@
       }
     }
 
-    function addHalation(canvas, amount, keepAlpha){
+    function addClarity(canvas, amount){ if(!amount||amount<=0) return; var w=canvas.width, h=canvas.height; var k=Math.max(0.03,1/(1+amount*0.11)); var sw=Math.max(2,Math.round(w*k)), sh2=Math.max(2,Math.round(h*k)); var small=document.createElement("canvas"); small.width=sw; small.height=sh2; var sctx=small.getContext("2d"); sctx.imageSmoothingEnabled=true; sctx.drawImage(canvas,0,0,sw,sh2); var blur=document.createElement("canvas"); blur.width=w; blur.height=h; var bctx=blur.getContext("2d"); bctx.imageSmoothingEnabled=true; bctx.drawImage(small,0,0,w,h); var ctx=canvas.getContext("2d"); var id=ctx.getImageData(0,0,w,h), d=id.data; var bd=bctx.getImageData(0,0,w,h).data; var gain=amount/100*1.35; for(var i=0;i<d.length;i+=4){ var lum=(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255; var mask=Math.max(0.25,1-Math.abs(lum-0.5)*1.2)*(d[i+3]/255); var g=gain*mask; d[i]+=(d[i]-bd[i])*g; d[i+1]+=(d[i+1]-bd[i+1])*g; d[i+2]+=(d[i+2]-bd[i+2])*g; } ctx.putImageData(id,0,0); } function addHalation(canvas, amount, keepAlpha){
       if(amount<=0) return;
       var w=canvas.width, h=canvas.height;
       var k=Math.min(1,288/Math.max(w,h));
@@ -2425,7 +2425,7 @@
         var id=cctx.getImageData(0,0,tw,th);
         processPixels(id,s,p);
         cctx.putImageData(id,0,0);
-        addSoftness(crop,p.soft||0);
+        addSoftness(crop,p.soft||0); addClarity(crop,p.clarity||0);
         addHalation(crop,s.halation);
         var target=presetBtns[p.id].canvas;
         target.getContext("2d").drawImage(crop,0,0);
@@ -3097,7 +3097,7 @@
       var s=Object.assign({},p.v,{intensity:100});
       var id=ctx.getImageData(0,0,320,320);
       processPixels(id,s,p); ctx.putImageData(id,0,0);
-      addSoftness(cv,p.soft||0);
+      addSoftness(cv,p.soft||0); addClarity(cv,p.clarity||0);
       addHalation(cv,s.halation);
       var lab=document.createElement("span"); lab.className="mq-label";
       var nm=document.createElement("b"); nm.textContent=p.name;
