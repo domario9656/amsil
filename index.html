@@ -2507,15 +2507,30 @@
        deviceId). Pinch zoom is continuous across the lenses:
        crossing a lens's nominal zoom switches to that lens and
        only the remainder is digital (preview scale + capture
-       centre-crop). When a device exposes a single lens, or a
-       lens switch fails, everything falls back to plain digital
-       zoom (1×/2×/3×) and the buttons are relabelled to match. */
+       centre-crop).
+       Virtual composites (Back Dual Wide / Back Triple) are
+       deprioritised behind the physical lenses, but when a
+       physical lens is not exposed a virtual device stands in
+       for it through the zoom constraint (0.5× = its ultra-wide
+       constituent, 1× = wide, 2.5× = telephoto). That matters
+       because a virtual device opens at its widest constituent:
+       opening one as a plain "1×" stream shows the ultra-wide
+       field of view under a 1× label, with the standard wide
+       lens apparently missing. Every virtual stand-in is
+       verified against the track's zoom capability/settings
+       after switching; one that cannot reach its field of view
+       is dropped and the remaining lenses keep working (e.g.
+       1×·2.5×). When a device exposes a single lens, or lens
+       switching fails outright, everything falls back to plain
+       digital zoom (1×/2×/3×) and the buttons are relabelled. */
     var camZoom=1;              /* effective zoom vs the 1× wide lens */
     var camMode="digital";      /* "lens" | "digital" */
     var camLenses=[];           /* rear lenses, sorted by zoom */
     var camLens=null;           /* lens feeding the current stream */
     var camSwitching=false, camPendingZoom=null, camPendingExact=false;
+    var camDiscovering=false;   /* lens discovery/landing in flight */
     var camLensSwitchFailed=false;
+    var camLensRejected={};     /* "deviceId|kind" that failed verify */
     function camSupported(){
       return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
     }
@@ -2630,7 +2645,7 @@
       if(camMode==="lens"&&camFacing==="environment"){
         var want=desiredCamLens(camZoom,!!(opts&&opts.exact));
         if(want&&want!==camLens&&!camSwitching){
-          switchCamLens(want,camZoom);
+          switchCamLens(want,camZoom,!!(opts&&opts.exact));
         }else if(camSwitching){
           /* latest pinch/button target wins when the switch lands */
           camPendingZoom=camZoom;
@@ -2682,6 +2697,7 @@
       grid.style.width=w+"px"; grid.style.height=h+"px";
     }
     function camError(msg){
+      camDiscovering=false;
       $("camErrorText").textContent=msg;
       $("camError").classList.add("on");
       $("camShutterBtn").disabled=true;
@@ -2708,37 +2724,79 @@
       if(play&&play.catch) play.catch(function(){});
     }
     /* Classify rear lenses from device labels (only readable
-       after permission). iOS names them e.g. "Back Ultra Wide
-       Camera" / "Back Camera" / "Back Telephoto Camera", with
-       "Back Dual/Triple Camera" as virtual composites that are
-       only used as the 1× stand-in when no physical wide lens
-       is listed. Unclassifiable devices are ignored rather than
-       guessed, which lands the device in digital-zoom fallback. */
-    function classifyCamLenses(devices){
+       after permission). iOS names the physical lenses e.g.
+       "Back Ultra Wide Camera" / "Back Camera" (the standard
+       wide) / "Back Telephoto Camera", in the phone's language,
+       plus virtual composites: "Back Dual Wide Camera"
+       (ultra+wide), "Back Triple Camera" (ultra+wide+tele) and
+       "Back Dual Camera" (wide+tele).
+       Physical lenses always win a slot; a virtual device only
+       fills a slot no physical lens claimed, as a stand-in
+       reached through the zoom constraint (virtual:true) and
+       verified when switched to. One virtual device may fill
+       several slots at once — dedupe is per kind, never per
+       deviceId, so a dual-wide/triple candidate for 0.5× is
+       not discarded just because the same device also stands
+       in for 1×. (The old mapping filed dual/triple under 1×
+       alone: with no physical ultra/wide exposed that left
+       1×·2.5× buttons where "1×" was the virtual device opened
+       at its ultra-wide constituent and the standard wide lens
+       never appeared.) Entries in `rejected` ("deviceId|kind",
+       failed verification earlier this session) are skipped.
+       Unclassifiable devices are ignored rather than guessed,
+       which lands the device in digital-zoom fallback. */
+    function classifyCamLenses(devices,rejected){
       var slots={};
-      function offer(kind,zoom,deviceId,priority){
+      function offer(kind,zoom,deviceId,priority,isVirtual){
         if(!deviceId) return;
+        if(rejected&&rejected[deviceId+"|"+kind]) return;
         if(!slots[kind]||priority>slots[kind].priority)
           slots[kind]={kind:kind,zoom:zoom,deviceId:deviceId,
-                       priority:priority};
+                       priority:priority,virtual:!!isVirtual};
       }
       devices.forEach(function(d){
         if(d.kind!=="videoinput"||!d.deviceId) return;
-        var label=(d.label||"").toLowerCase();
+        var label=(d.label||"").toLowerCase().replace(/[-_]+/g," ");
         if(!label) return;
         if(/front|user|selfie|true ?depth|전면|셀피/.test(label)) return;
         var rear=/back|rear|environment|후면|뒷면/.test(label);
-        var named=rear||/camera|카메라/.test(label);
-        if(/ultra|초광각|0\.5\s*[x×]/.test(label)){
-          if(named) offer("ultra",0.5,d.deviceId,3);
-        }else if(/dual|triple|virtual|듀얼|트리플|가상/.test(label)){
-          if(rear) offer("wide",1,d.deviceId,1);
-        }else if(/tele|망원|zoom|2\.5\s*[x×]/.test(label)){
-          if(named) offer("tele",2.5,d.deviceId,3);
-        }else if(/wide|광각/.test(label)){
-          if(named) offer("wide",1,d.deviceId,3);
+        var wideWord=/wide|와이드|광각/.test(label);
+        if(/triple|트리플|삼중/.test(label)){
+          if(rear){
+            offer("ultra",0.5,d.deviceId,1,true);
+            offer("wide",1,d.deviceId,1,true);
+            offer("tele",2.5,d.deviceId,1,true);
+          }
+        }else if(/(dual|듀얼|이중)/.test(label)&&wideWord){
+          /* dual wide = ultra wide + wide; check before the
+             plain dual/ultra/wide patterns below, which would
+             otherwise file it as a single 1× (or 0.5×) lens */
+          if(rear){
+            offer("ultra",0.5,d.deviceId,1,true);
+            offer("wide",1,d.deviceId,1,true);
+          }
+        }else if(/dual|듀얼|이중/.test(label)){
+          if(rear){
+            offer("wide",1,d.deviceId,1,true);
+            offer("tele",2.5,d.deviceId,1,true);
+          }
+        }else if(/virtual|가상/.test(label)){
+          /* constituents unknown: lowest-priority 1× stand-in,
+             kept only if zoom verification passes on switch */
+          if(rear) offer("wide",1,d.deviceId,0,true);
+        }else if(/ultra|초광각|울트라|0\.5\s*[x×]/.test(label)){
+          offer("ultra",0.5,d.deviceId,3,false);
+        }else if(/tele|망원|텔레/.test(label)||
+                 /(2\.5|3|4|5)\s*[x×]/.test(label)){
+          var m=label.match(/(2\.5|3|4|5)\s*[x×]/);
+          offer("tele",m?parseFloat(m[1]):2.5,d.deviceId,3,false);
+        }else if(wideWord||/표준|standard/.test(label)){
+          offer("wide",1,d.deviceId,3,false);
         }else if(rear){
-          offer("wide",1,d.deviceId,2);
+          /* plain "Back Camera" / "후면 카메라" is the standard
+             wide lens; below an explicitly named wide, above
+             any virtual stand-in */
+          offer("wide",1,d.deviceId,2,false);
         }
       });
       return ["ultra","wide","tele"]
@@ -2746,9 +2804,97 @@
         .map(function(kind){ return slots[kind]; })
         .sort(function(a,b){ return a.zoom-b.zoom; });
     }
+    function camLensKey(lens){ return lens.deviceId+"|"+lens.kind; }
+    function camTrackZoomInfo(stream){
+      var t=stream&&stream.getVideoTracks
+        ? stream.getVideoTracks()[0] : null;
+      var caps=null,settings=null;
+      try{ caps=(t&&t.getCapabilities)?t.getCapabilities():null; }
+      catch(e){ caps=null; }
+      try{ settings=(t&&t.getSettings)?t.getSettings():null; }
+      catch(e){ settings=null; }
+      return {track:t,
+              caps:(caps&&caps.zoom)?caps.zoom:null,
+              zoom:(settings&&typeof settings.zoom==="number")
+                ? settings.zoom : null};
+    }
+    /* Does landing on this lens need a zoom-constraint check?
+       Virtual stand-ins always do (they open at their widest
+       constituent, so 1×/2.5× must be dialled in and 0.5×
+       confirmed). A nominally physical wide whose track zoom
+       range starts below 1× is really a virtual/ultra device
+       under a wide label, so it needs the same treatment or
+       "1×" shows the ultra-wide field of view. */
+    function camLensNeedsZoomCheck(lens,stream){
+      if(!lens) return false;
+      if(lens.virtual) return true;
+      if(lens.kind!=="wide") return false;
+      var info=camTrackZoomInfo(stream);
+      return !!(info.caps&&info.caps.min<0.9);
+    }
+    /* Drive the track to the lens's field of view through the
+       zoom constraint and verify it actually got there.
+       Resolves true when the stream can honestly serve as this
+       lens, false when it cannot (caller drops the entry and
+       falls back to the remaining lenses). Physical lenses
+       need no constraint: their native field of view is the
+       label. A virtual ultra with no zoom reporting at all is
+       accepted — such devices open at their widest (ultra)
+       constituent — but a virtual wide/tele with no way to
+       dial or confirm the narrower view is rejected rather
+       than mislabelled. */
+    function ensureCamLensZoom(stream,lens){
+      if(!lens) return Promise.resolve(false);
+      if(!camLensNeedsZoomCheck(lens,stream))
+        return Promise.resolve(true);
+      var info=camTrackZoomInfo(stream);
+      var target=lens.zoom;
+      var tol=Math.max(0.08,target*0.12);
+      function atTarget(){
+        var z=camTrackZoomInfo(stream).zoom;
+        return z!==null&&Math.abs(z-target)<=tol;
+      }
+      if(atTarget()) return Promise.resolve(true);
+      if(info.caps&&(target<info.caps.min-0.01||
+                     target>info.caps.max+0.01))
+        return Promise.resolve(false);
+      if(!info.track||!info.track.applyConstraints)
+        return Promise.resolve(lens.kind==="ultra"&&!info.caps);
+      var size={width:{ideal:4032},height:{ideal:3024}};
+      function attempt(constraints){
+        var c={width:size.width,height:size.height};
+        Object.keys(constraints).forEach(function(k){
+          c[k]=constraints[k];
+        });
+        try{
+          return info.track.applyConstraints(c)
+            .then(function(){ return atTarget(); })
+            .catch(function(){ return false; });
+        }catch(e){ return Promise.resolve(false); }
+      }
+      return attempt({advanced:[{zoom:target}]})
+        .then(function(ok){
+          if(ok) return true;
+          return attempt({zoom:target});
+        })
+        .then(function(ok){
+          if(ok) return true;
+          /* applied without error but settings do not report a
+             zoom: trust it only when the track advertised a
+             zoom range covering the target, or for the ultra
+             stand-in that opens widest by default */
+          var now=camTrackZoomInfo(stream);
+          if(now.zoom!==null) return false;
+          if(now.caps) return target>=now.caps.min-0.01&&
+                              target<=now.caps.max+0.01;
+          return lens.kind==="ultra";
+        });
+    }
     function setDigitalZoomMode(){
+      camDiscovering=false;
       camMode="digital"; camLens=null; camLenses=[];
       renderCamZoomButtons();
+      if($("camVideo").videoWidth) $("camShutterBtn").disabled=false;
       applyCamZoom(Math.max(1,Math.min(3,camZoom)));
     }
     /* after a rear stream starts (permission now granted), find
@@ -2759,26 +2905,56 @@
         setDigitalZoomMode();
         return;
       }
+      /* hold the shutter until the stream is known to sit on
+         the lens its label claims (a virtual device may have
+         opened at the ultra-wide constituent under "1×") */
+      camDiscovering=true;
+      $("camShutterBtn").disabled=true;
       navigator.mediaDevices.enumerateDevices().then(function(devices){
         if(token!==camToken||camFacing!=="environment"||
            !$("cameraSheet").classList.contains("on")) return;
-        var lenses=classifyCamLenses(devices);
-        var wide=null;
-        lenses.forEach(function(l){ if(l.kind==="wide") wide=l; });
-        if(lenses.length<2||!wide){
+        var lenses=classifyCamLenses(devices,camLensRejected);
+        if(lenses.length<2){
           setDigitalZoomMode();
           return;
         }
         camLenses=lenses; camMode="lens";
-        var currentId=camCurrentDeviceId(), current=null;
-        lenses.forEach(function(l){
-          if(l.deviceId===currentId) current=l;
+        /* Which entry is feeding the current stream? One device
+           can back several entries (virtual stand-ins), so match
+           on deviceId first and disambiguate by the track's
+           current zoom; with no zoom reported a virtual device
+           sits at its widest constituent, i.e. its lowest entry. */
+        var currentId=camCurrentDeviceId();
+        var matches=lenses.filter(function(l){
+          return l.deviceId===currentId;
         });
+        var current=null;
+        if(matches.length===1){
+          current=matches[0];
+        }else if(matches.length>1){
+          var z=camTrackZoomInfo(camStream).zoom;
+          current=matches[0];
+          if(z!==null) matches.forEach(function(l){
+            if(Math.abs(l.zoom-z)<Math.abs(current.zoom-z))
+              current=l;
+          });
+        }
         camLens=current;
         renderCamZoomButtons();
         var want=desiredCamLens(camZoom,true);
-        if(want&&want!==current) switchCamLens(want,camZoom);
-        else paintCamZoom();
+        camDiscovering=false;
+        if(want&&want!==current){
+          switchCamLens(want,camZoom,true);
+        }else if(want&&camLensNeedsZoomCheck(want,camStream)){
+          /* already on the right device, but its field of view
+             may be the ultra-wide constituent under a 1× label:
+             dial in and verify the standard wide view */
+          switchCamLens(want,camZoom,true);
+        }else{
+          if($("camVideo").videoWidth)
+            $("camShutterBtn").disabled=false;
+          paintCamZoom();
+        }
       }).catch(function(){
         if(token!==camToken) return;
         setDigitalZoomMode();
@@ -2799,73 +2975,172 @@
         return recoverCamStream(candidates.slice(1),token);
       });
     }
-    /* Switch the actual lens. The old stream must stop first
-       (iOS will not run two rear lenses at once), so the last
-       frame is frozen over the preview meanwhile. On failure
-       the wide lens is reopened — then the previous lens, then
-       any rear camera — and zoom continues digitally on that
-       stream instead of leaving a black preview. */
-    function switchCamLens(lens,targetZoom){
-      if(camSwitching){ camPendingZoom=targetZoom; return; }
-      if(!lens||(lens===camLens&&camStream)){ paintCamZoom(); return; }
-      camSwitching=true; camPendingZoom=null; camPendingExact=false;
-      var token=++camToken;
+    function finishCamLensSwitch(lens,stream,targetZoom){
+      var finalZoom=(camPendingZoom!==null)?camPendingZoom:targetZoom;
+      var finalExact=camPendingExact;
+      camPendingZoom=null; camPendingExact=false; camSwitching=false;
+      camLens=lens; camMode="lens";
+      renderCamZoomButtons();
+      if(stream) attachCamStream(stream);
+      else if($("camVideo").videoWidth)
+        $("camShutterBtn").disabled=false;
+      applyCamZoom(finalZoom,{exact:finalExact});
+    }
+    /* A lens that will not open, or whose field of view cannot
+       be verified (virtual stand-in that will not dial to its
+       zoom), is dropped on its own: the remaining lenses keep
+       working in lens mode — an unverifiable 0.5× candidate
+       falls back to 1×·2.5×, a missing standard wide to
+       0.5×·2.5× — and only when fewer than two lenses remain
+       does zoom go fully digital on a reopened stream. The
+       dropped entry is remembered for the session so discovery
+       does not offer it again on the next camera open. */
+    function failCamLens(lens,prevLens,desiredZoom,exact,token,liveStream){
+      if(camPendingZoom!==null){
+        desiredZoom=camPendingZoom; exact=camPendingExact;
+      }
+      camPendingZoom=null; camPendingExact=false;
+      camLensRejected[camLensKey(lens)]=true;
+      camLenses=camLenses.filter(function(l){ return l!==lens; });
+      var kindName={ultra:"초광각",wide:"표준 광각",tele:"망원"};
+      if(camLenses.length>=2){
+        var recovery=(prevLens&&camLenses.indexOf(prevLens)>=0)
+          ? prevLens : (camLensByKind("wide")||camLenses[0]);
+        var bounds=camZoomBounds();
+        var recoveryZoom=exact?recovery.zoom
+          : Math.max(bounds.min,Math.min(bounds.max,desiredZoom));
+        camMode="lens"; camLens=recovery; camZoom=recoveryZoom;
+        renderCamZoomButtons();
+        toast((kindName[lens.kind]||"이")+" 렌즈를 열 수 없어 "+
+          camLenses.map(function(l){
+            return formatCamZoom(l.zoom);
+          }).join("·")+"로 쓸게요.");
+        if(liveStream&&recovery.deviceId===camCurrentDeviceId()){
+          ensureCamLensZoom(camStream,recovery).then(function(ok){
+            if(token!==camToken||
+               !$("cameraSheet").classList.contains("on")) return;
+            if(ok) finishCamLensSwitch(recovery,null,recoveryZoom);
+            else failCamLens(recovery,null,recoveryZoom,true,
+                             token,true);
+          });
+        }else{
+          camSwitching=false; camLens=null;
+          switchCamLens(recovery,recoveryZoom,exact);
+        }
+        return;
+      }
+      camLensSwitchFailed=true;
+      camMode="digital"; camLens=null; camLenses=[];
+      renderCamZoomButtons();
+      if(liveStream){
+        camSwitching=false;
+        camZoom=Math.max(1,Math.min(3,desiredZoom));
+        if($("camVideo").videoWidth)
+          $("camShutterBtn").disabled=false;
+        paintCamZoom();
+        toast("렌즈 전환을 쓸 수 없어 디지털 줌으로 바꿨어요.");
+        return;
+      }
+      var candidates=[];
+      [prevLens].forEach(function(cand){
+        if(cand&&cand.deviceId!==lens.deviceId){
+          var extra={deviceId:{exact:cand.deviceId}};
+          if(cand.virtual) extra.zoom={ideal:cand.zoom};
+          candidates.push({lens:cand,
+                           video:camVideoConstraints(extra)});
+        }
+      });
+      candidates.push({lens:null,video:camVideoConstraints(
+        {facingMode:{ideal:"environment"}})});
+      recoverCamStream(candidates,token).then(function(res){
+        if(token!==camToken) return;
+        camSwitching=false;
+        /* keep the framing digitally on whatever lens came back */
+        var base=res.candidate.lens?res.candidate.lens.zoom:1;
+        camZoom=Math.max(1,Math.min(3,desiredZoom/base));
+        renderCamZoomButtons();
+        attachCamStream(res.stream);
+        paintCamZoom();
+        toast("렌즈 전환을 쓸 수 없어 디지털 줌으로 바꿨어요.");
+      }).catch(function(){
+        if(token!==camToken) return;
+        camSwitching=false;
+        renderCamZoomButtons();
+        camError("카메라를 다시 열 수 없어요. 앨범에서 사진을 골라주세요.");
+      });
+    }
+    /* Switch the actual lens. Entries backed by the device
+       already streaming (virtual stand-ins, or enforcing the
+       standard wide view on a virtual device opened at its
+       ultra-wide constituent) switch in place through the zoom
+       constraint, like the iPhone. Otherwise the old stream
+       must stop first (iOS will not run two rear lenses at
+       once), so the last frame is frozen over the preview
+       meanwhile, and the new stream's field of view is
+       verified before it is shown. */
+    function switchCamLens(lens,targetZoom,exact){
+      if(camSwitching){
+        camPendingZoom=targetZoom; camPendingExact=!!exact;
+        return;
+      }
+      if(!lens){ paintCamZoom(); return; }
       var prevLens=camLens;
-      freezeCamFrame();
-      stopCamStream();
+      var sameDevice=!!(camStream&&
+        lens.deviceId===camCurrentDeviceId());
+      if(sameDevice&&lens===camLens&&
+         !camLensNeedsZoomCheck(lens,camStream)){
+        paintCamZoom();
+        return;
+      }
+      camSwitching=true; camPendingZoom=null; camPendingExact=false;
+      camDiscovering=false; /* a switch supersedes discovery */
+      var token=++camToken;
       $("camError").classList.remove("on");
       $("camShutterBtn").disabled=true;
-      requestCamStream(camVideoConstraints(
-        {deviceId:{exact:lens.deviceId}}))
+      if(sameDevice){
+        ensureCamLensZoom(camStream,lens).then(function(ok){
+          if(token!==camToken||
+             !$("cameraSheet").classList.contains("on")) return;
+          if(ok) finishCamLensSwitch(lens,null,targetZoom);
+          else failCamLens(lens,prevLens,targetZoom,exact,
+                           token,true);
+        });
+        return;
+      }
+      freezeCamFrame();
+      stopCamStream();
+      var extra={deviceId:{exact:lens.deviceId}};
+      if(lens.virtual) extra.zoom={ideal:lens.zoom};
+      requestCamStream(camVideoConstraints(extra))
       .then(function(stream){
-        if(token!==camToken||!$("cameraSheet").classList.contains("on")){
+        if(token!==camToken||
+           !$("cameraSheet").classList.contains("on")){
           stopStreamTracks(stream);
           return;
         }
-        camLens=lens; camMode="lens";
-        var finalZoom=(camPendingZoom!==null)?camPendingZoom:targetZoom;
-        var finalExact=camPendingExact;
-        camPendingZoom=null; camPendingExact=false; camSwitching=false;
-        attachCamStream(stream);
-        applyCamZoom(finalZoom,{exact:finalExact});
+        return ensureCamLensZoom(stream,lens).then(function(ok){
+          if(token!==camToken||
+             !$("cameraSheet").classList.contains("on")){
+            stopStreamTracks(stream);
+            return;
+          }
+          if(ok){
+            finishCamLensSwitch(lens,stream,targetZoom);
+          }else{
+            stopStreamTracks(stream);
+            failCamLens(lens,prevLens,targetZoom,exact,
+                        token,false);
+          }
+        });
       }).catch(function(){
         if(token!==camToken) return;
-        var desiredZoom=(camPendingZoom!==null)?camPendingZoom:targetZoom;
-        camPendingZoom=null; camPendingExact=false;
-        camLensSwitchFailed=true;
-        var wide=camLensByKind("wide"), candidates=[];
-        if(wide&&wide.deviceId!==lens.deviceId)
-          candidates.push({lens:wide,video:camVideoConstraints(
-            {deviceId:{exact:wide.deviceId}})});
-        if(prevLens&&prevLens.deviceId!==lens.deviceId&&
-           (!wide||prevLens.deviceId!==wide.deviceId))
-          candidates.push({lens:prevLens,video:camVideoConstraints(
-            {deviceId:{exact:prevLens.deviceId}})});
-        candidates.push({lens:null,video:camVideoConstraints(
-          {facingMode:{ideal:"environment"}})});
-        recoverCamStream(candidates,token).then(function(res){
-          if(token!==camToken) return;
-          camSwitching=false;
-          camMode="digital"; camLens=null; camLenses=[];
-          /* keep the framing digitally on whatever lens came back */
-          var base=res.candidate.lens?res.candidate.lens.zoom:1;
-          camZoom=Math.max(1,Math.min(3,desiredZoom/base));
-          renderCamZoomButtons();
-          attachCamStream(res.stream);
-          paintCamZoom();
-          toast("렌즈 전환을 쓸 수 없어 디지털 줌으로 바꿨어요.");
-        }).catch(function(){
-          if(token!==camToken) return;
-          camSwitching=false;
-          camMode="digital"; camLens=null; camLenses=[];
-          renderCamZoomButtons();
-          camError("카메라를 다시 열 수 없어요. 앨범에서 사진을 골라주세요.");
-        });
+        failCamLens(lens,prevLens,targetZoom,exact,token,false);
       });
     }
     function startCamStream(prevFacing){
       var token=++camToken;
       camSwitching=false; camPendingZoom=null; camPendingExact=false;
+      camDiscovering=false;
       freezeCamFrame();
       stopCamStream();
       $("camError").classList.remove("on");
@@ -2940,6 +3215,7 @@
     function closeCamera(){
       camToken++;
       camSwitching=false; camPendingZoom=null; camPendingExact=false;
+      camDiscovering=false;
       stopCamStream();
       hideCamFreeze();
       $("cameraSheet").classList.remove("on");
@@ -3631,7 +3907,10 @@
       $("camGalleryBtn").addEventListener("click",camToAlbum);
       $("camAlbumBtn").addEventListener("click",camToAlbum);
       $("camVideo").addEventListener("loadedmetadata",function(){
-        $("camShutterBtn").disabled=false;
+        /* not while discovery/switching is still landing the
+           stream on the lens its label claims */
+        if(!camSwitching&&!camDiscovering)
+          $("camShutterBtn").disabled=false;
         setCamZoomEnabled(true);
         layoutCamGrid();
       });
