@@ -786,8 +786,12 @@
 
       /* ----- in-app camera (silent: live preview + canvas capture,
          never the system camera, so no shutter sound) ----- */
+      /* height in dvh, not just inset:0: on iOS Safari a fixed box
+         stretches behind the browser bars, which pushed the bottom
+         controls (zoom row included) off the visible area */
       .camera-sheet{position:fixed;inset:0;z-index:200;background:#000;color:#fff;
-        display:none;flex-direction:column;
+        display:none;flex-direction:column;overflow:hidden;
+        height:100dvh;max-height:100dvh;
         padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
       .camera-sheet.on{display:flex}
       .cam-top{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;
@@ -813,7 +817,9 @@
       .cam-icon-btn{width:44px;height:44px;min-height:44px;border-radius:50%;
         display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
       .cam-icon-btn:active{background:#1d1d1d}
-      .cam-stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden;
+      /* basis 0 + min-height 0: the preview always yields space to
+         the top bar and the bottom controls, never the reverse */
+      .cam-stage{position:relative;flex:1 1 0;min-height:0;background:#000;overflow:hidden;
         touch-action:none}
       .cam-stage video{position:absolute;inset:0;width:100%;height:100%;
         object-fit:contain;background:#000}
@@ -830,8 +836,13 @@
         font-size:14.5px;line-height:1.65;word-break:keep-all;display:none}
       .cam-error.on{display:block}
       .cam-error .btn{margin-top:18px;width:100%}
-      .cam-bottom{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;
-        align-items:center;padding:16px 22px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      /* zoom row + shutter row live in one reserved block under the
+         preview; its height is guaranteed (flex none) and its bottom
+         padding clears the home indicator / browser bottom bar */
+      .cam-controls{flex:0 0 auto;position:relative;z-index:5;background:#000;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+      .cam-bottom{display:grid;grid-template-columns:1fr auto 1fr;
+        align-items:center;padding:10px 22px 18px}
       .cam-side{display:flex;align-items:center}
       .cam-side.right{justify-content:flex-end}
       .cam-album{height:44px;min-height:44px;padding:0 6px;color:#bbb;
@@ -844,18 +855,18 @@
         border-radius:50%;background:#fff}
       .cam-shutter:active{transform:scale(.92)}
       .cam-shutter[disabled]{opacity:.35;pointer-events:none}
-      /* zoom steps just above the shutter, iPhone-camera style */
-      .cam-zoom{position:relative;flex:0 0 auto;display:flex;align-items:center;
-        justify-content:center;padding:12px 16px 2px}
+      /* zoom steps just above the shutter, iPhone-camera style.
+         Fixed-height row, high-contrast pill: always on screen. */
+      .cam-zoom{position:relative;display:flex;align-items:center;
+        justify-content:center;min-height:60px;padding:10px 16px 4px}
       .cam-zoom-group{display:inline-flex;gap:2px;padding:3px;border-radius:999px;
-        background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
-      .cam-zoom-btn{width:46px;height:38px;min-height:38px;border-radius:999px;
-        color:#ddd;font-size:13.5px;font-weight:700;
+        background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}
+      .cam-zoom-btn{width:54px;height:42px;min-height:42px;border-radius:999px;
+        color:#fff;font-size:15px;font-weight:750;
         font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
-      .cam-zoom-btn:active{background:rgba(255,255,255,.22)}
+      .cam-zoom-btn:active{background:rgba(255,255,255,.25)}
       .cam-zoom-btn[aria-pressed="true"]{background:#fff;color:#000}
-      .cam-zoom-btn[disabled]{opacity:.35;pointer-events:none}
-      .cam-zoom-label{position:absolute;left:calc(50% + 84px);color:#bbb;
+      .cam-zoom-label{position:absolute;left:calc(50% + 96px);color:#bbb;
         font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
 
       /* ----- phone: VSCO editor layout ----- */
@@ -1125,23 +1136,25 @@
           <button type="button" class="btn primary" id="camAlbumBtn">앨범에서 사진 고르기</button>
         </div>
       </div>
-      <div class="cam-zoom" role="group" aria-label="줌">
-        <div class="cam-zoom-group">
-          <button type="button" class="cam-zoom-btn" data-zoom="1" aria-pressed="true" disabled>1×</button>
-          <button type="button" class="cam-zoom-btn" data-zoom="2" aria-pressed="false" disabled>2×</button>
-          <button type="button" class="cam-zoom-btn" data-zoom="3" aria-pressed="false" disabled>3×</button>
+      <div class="cam-controls">
+        <div class="cam-zoom" role="group" aria-label="줌">
+          <div class="cam-zoom-group">
+            <button type="button" class="cam-zoom-btn" data-zoom="1" aria-pressed="true">1×</button>
+            <button type="button" class="cam-zoom-btn" data-zoom="2" aria-pressed="false">2×</button>
+            <button type="button" class="cam-zoom-btn" data-zoom="3" aria-pressed="false">3×</button>
+          </div>
+          <span class="cam-zoom-label" id="camZoomLabel" aria-hidden="true"></span>
         </div>
-        <span class="cam-zoom-label" id="camZoomLabel" aria-hidden="true"></span>
-      </div>
-      <div class="cam-bottom">
-        <div class="cam-side">
-          <button type="button" class="cam-album" id="camGalleryBtn">앨범</button>
-        </div>
-        <button type="button" class="cam-shutter" id="camShutterBtn" aria-label="촬영" disabled></button>
-        <div class="cam-side right">
-          <button type="button" class="cam-icon-btn" id="camFlipBtn" aria-label="전면·후면 카메라 전환">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          </button>
+        <div class="cam-bottom">
+          <div class="cam-side">
+            <button type="button" class="cam-album" id="camGalleryBtn">앨범</button>
+          </div>
+          <button type="button" class="cam-shutter" id="camShutterBtn" aria-label="촬영" disabled></button>
+          <div class="cam-side right">
+            <button type="button" class="cam-icon-btn" id="camFlipBtn" aria-label="전면·후면 카메라 전환">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2500,9 +2513,13 @@
       var whole=[1,2,3].some(function(z){ return Math.abs(z-camZoom)<0.01; });
       $("camZoomLabel").textContent=whole?"":camZoom.toFixed(1)+"×";
     }
+    /* Zoom buttons stay enabled at full contrast even while the
+       stream starts or after an error — a dimmed/disabled row read
+       as "no zoom button". applyCamZoom is safe with no track: it
+       just records the factor and scales the preview. */
     function setCamZoomEnabled(on){
       document.querySelectorAll(".cam-zoom-btn").forEach(function(b){
-        b.disabled=!on;
+        b.disabled=false;
       });
     }
     function applyCamZoom(z){
