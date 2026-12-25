@@ -595,6 +595,7 @@
       .film-names span{color:#888;font-size:13px;line-height:1.65}
       .empty-foot{color:#555;font-size:11px;letter-spacing:.16em;margin-top:36px}
       .empty-foot b{color:#888}
+      .copyright{margin:14px 0 0;text-align:center;color:#4a4a4a;font-size:11px;letter-spacing:.08em}
 
       /* ----- editor chrome: minimal icons ----- */
       .editor{max-width:1560px;padding:0 26px 28px}
@@ -773,6 +774,49 @@
       .frames .sel canvas{border-color:transparent;box-shadow:inset 0 0 0 2px #fff}
       .frames .sel .plabel{background:#fff;color:#000}
 
+      /* ----- in-app camera (silent: live preview + canvas capture,
+         never the system camera, so no shutter sound) ----- */
+      .camera-sheet{position:fixed;inset:0;z-index:70;background:#000;color:#fff;
+        display:none;flex-direction:column;
+        padding-top:env(safe-area-inset-top,0px)}
+      .camera-sheet.on{display:flex}
+      .cam-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 14px}
+      .cam-top .cam-title{margin:0 auto;font-size:12.5px;font-weight:650;
+        letter-spacing:.14em;color:#bbb}
+      .cam-icon-btn{width:44px;height:44px;min-height:44px;border-radius:50%;
+        display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
+      .cam-icon-btn:active{background:#1d1d1d}
+      .cam-stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden}
+      .cam-stage video{position:absolute;inset:0;width:100%;height:100%;
+        object-fit:contain;background:#000}
+      .cam-grid{position:absolute;pointer-events:none;opacity:.5;
+        background:
+          linear-gradient(to right,transparent calc(33.333% - .5px),rgba(255,255,255,.45) 33.333%,transparent calc(33.333% + .5px)),
+          linear-gradient(to right,transparent calc(66.666% - .5px),rgba(255,255,255,.45) 66.666%,transparent calc(66.666% + .5px)),
+          linear-gradient(to bottom,transparent calc(33.333% - .5px),rgba(255,255,255,.45) 33.333%,transparent calc(33.333% + .5px)),
+          linear-gradient(to bottom,transparent calc(66.666% - .5px),rgba(255,255,255,.45) 66.666%,transparent calc(66.666% + .5px))}
+      .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+      .cam-flash.go{animation:flashGo .3s ease-out}
+      .cam-error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+        width:min(340px,calc(100vw - 48px));text-align:center;color:#ddd;
+        font-size:14.5px;line-height:1.65;word-break:keep-all;display:none}
+      .cam-error.on{display:block}
+      .cam-error .btn{margin-top:18px;width:100%}
+      .cam-bottom{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;
+        align-items:center;padding:16px 22px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      .cam-side{display:flex;align-items:center}
+      .cam-side.right{justify-content:flex-end}
+      .cam-album{height:44px;min-height:44px;padding:0 6px;color:#bbb;
+        font-size:13.5px;font-weight:650}
+      .cam-album:active{color:#fff}
+      .cam-shutter{width:74px;height:74px;min-height:74px;border-radius:50%;
+        border:4px solid #fff;padding:5px;background:transparent;
+        transition:transform .12s}
+      .cam-shutter::after{content:"";display:block;width:100%;height:100%;
+        border-radius:50%;background:#fff}
+      .cam-shutter:active{transform:scale(.92)}
+      .cam-shutter[disabled]{opacity:.35;pointer-events:none}
+
       /* ----- phone: VSCO editor layout ----- */
       @media (max-width:920px){
         .empty{padding:18px 18px 60px}
@@ -869,7 +913,7 @@
         <div><div class="fn-top"><b>라이카 룩</b><span class="fn-count">21</span></div><span>룩 21종<br/>Brass · Teal · Greg Williams</span></div>
       </div>
       <p class="empty-foot">암실 <b>DARKROOM EDITION</b> · <b>66 FILMS</b> · <b>8 FRAMES</b> · EXIF 자동 인식 · 고해상도 저장</p>
-            <p style="margin:6px 0 0;font-size:11px;letter-spacing:.08em;opacity:.55">© 2026 domario</p>
+      <p class="copyright">© 2026 domario</p>
     </main>
 
     <!-- ===== editor ===== -->
@@ -932,7 +976,7 @@
 
           <h2>수평 · 왜곡 보정</h2>
           <div id="frameBox"></div>
-          <p class="geom-note">회전·왜곡을 적용해도 사진이 잘리지 않고, 전체가 프레임 안에 들어가요. 슬라이더 이름을 두 번 누르면 0으로 돌아갑니다.</p>
+          <p class="geom-note">회전·왜곡을 적용하면 빈 모서리가 생기지 않도록 자동으로 크롭돼, 사진이 프레임에 반듯하게 꽉 차요. 슬라이더 이름을 두 번 누르면 0으로 돌아갑니다.</p>
           <div class="toggle-row" style="margin-top:10px">
             <button type="button" class="toggle" id="dateToggle" aria-pressed="false">
               <span>날짜 각인</span><span class="sw" aria-hidden="true"></span>
@@ -1009,7 +1053,37 @@
     </main>
 
     <input type="file" id="fileInput" accept="image/*" multiple hidden />
-    <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+    <!-- in-app camera: getUserMedia preview + canvas capture = silent,
+         unlike the system camera which always plays a shutter sound -->
+    <div class="camera-sheet" id="cameraSheet" role="dialog" aria-modal="true" aria-label="무음 촬영">
+      <div class="cam-top">
+        <button type="button" class="cam-icon-btn" id="camCloseBtn" aria-label="카메라 닫기">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <span class="cam-title">무음 촬영</span>
+        <span class="cam-icon-btn" aria-hidden="true"></span>
+      </div>
+      <div class="cam-stage" id="camStage">
+        <video id="camVideo" autoplay muted playsinline aria-label="카메라 미리보기"></video>
+        <div class="cam-grid" id="camGrid" aria-hidden="true"></div>
+        <div class="cam-flash" id="camFlash" aria-hidden="true"></div>
+        <div class="cam-error" id="camError">
+          <span id="camErrorText">카메라를 열 수 없어요.</span>
+          <button type="button" class="btn primary" id="camAlbumBtn">앨범에서 사진 고르기</button>
+        </div>
+      </div>
+      <div class="cam-bottom">
+        <div class="cam-side">
+          <button type="button" class="cam-album" id="camGalleryBtn">앨범</button>
+        </div>
+        <button type="button" class="cam-shutter" id="camShutterBtn" aria-label="촬영" disabled></button>
+        <div class="cam-side right">
+          <button type="button" class="cam-icon-btn" id="camFlipBtn" aria-label="전면·후면 카메라 전환">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-label="사진 저장">
       <div class="save-card">
         <h3 id="saveTitle">사진이 준비됐어요</h3>
@@ -1118,7 +1192,7 @@
          exposure +1/3 EV. Mapped as a warm WB shift, deeper saturated
          colour, protected highlights (DR400 + highlight -2), strong fine
          grain, and softness for the negative sharpness/clarity. */
-mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · 부드러운 선명도",
+      mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · 부드러운 선명도",
         {exposure:0.33,contrast:14,highlights:-44,shadows:12,temp:8,tint:5,
          saturation:8,fade:5,grain:40},
         {vib:4,soft:35,
@@ -1178,9 +1252,20 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
         {mono:[1.16,0.90,0.60]})
     );
 
-    /* Ricoh GR IV: image controls (custom slots excluded) */
+    /* Ricoh GR IV: RICOH STREET first, then the image controls
+       (custom slots excluded) */
     PRESETS.push(
-      mk("r-ricoh-street","ricoh","RICOH STREET","따뜻한 햇빛 · 깊게 눌린 그림자 · 진한 거리 색",         {exposure:-0.04,contrast:38,highlights:-14,shadows:-34,temp:14,tint:-4,          saturation:26,grain:8,vignette:14},         {vib:16,clarity:45,          mix:{r:[1.07,-0.02,-0.02],g:[-0.03,1.06,-0.01],b:[-0.02,0.02,1.02]},          st:[-0.025,0.005,0.04],ht:[0.055,0.028,-0.05]}),       mk("r-standard","ricoh","Standard","자연스러운 표준",
+      /* RICOH STREET: approximated from the look of a sunlit street reel
+         (no published settings) — warm highlights, deeply pressed and
+         slightly cool shadows, strong contrast and clarity, rich greens,
+         reds and yellows. */
+      mk("r-ricoh-street","ricoh","RICOH STREET","따뜻한 햇빛 · 깊게 눌린 그림자 · 진한 거리 색",
+        {exposure:-0.04,contrast:38,highlights:-14,shadows:-34,temp:14,tint:-4,
+         saturation:26,grain:8,vignette:14},
+        {vib:16,clarity:45,
+         mix:{r:[1.07,-0.02,-0.02],g:[-0.03,1.06,-0.01],b:[-0.02,0.02,1.02]},
+         st:[-0.025,0.005,0.04],ht:[0.055,0.028,-0.05]}),
+      mk("r-standard","ricoh","Standard","자연스러운 표준",
         {contrast:8,saturation:2,highlights:-8,shadows:4}),
       mk("r-vivid","ricoh","Vivid","밝고 선명 · 강한 대비",
         {contrast:26,saturation:34,highlights:-10,shadows:-6},{vib:10}),
@@ -1451,7 +1536,39 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       }
     }
 
-    function addClarity(canvas, amount){ if(!amount||amount<=0) return; var w=canvas.width, h=canvas.height; var k=Math.max(0.03,1/(1+amount*0.11)); var sw=Math.max(2,Math.round(w*k)), sh2=Math.max(2,Math.round(h*k)); var small=document.createElement("canvas"); small.width=sw; small.height=sh2; var sctx=small.getContext("2d"); sctx.imageSmoothingEnabled=true; sctx.drawImage(canvas,0,0,sw,sh2); var blur=document.createElement("canvas"); blur.width=w; blur.height=h; var bctx=blur.getContext("2d"); bctx.imageSmoothingEnabled=true; bctx.drawImage(small,0,0,w,h); var ctx=canvas.getContext("2d"); var id=ctx.getImageData(0,0,w,h), d=id.data; var bd=bctx.getImageData(0,0,w,h).data; var gain=amount/100*1.35; for(var i=0;i<d.length;i+=4){ var lum=(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255; var mask=Math.max(0.25,1-Math.abs(lum-0.5)*1.2)*(d[i+3]/255); var g=gain*mask; d[i]+=(d[i]-bd[i])*g; d[i+1]+=(d[i+1]-bd[i+1])*g; d[i+2]+=(d[i+2]-bd[i+2])*g; } ctx.putImageData(id,0,0); } function addHalation(canvas, amount, keepAlpha){
+    /* positive clarity/sharpness (e.g. RICOH STREET): unsharp mask against
+       a blurred copy, weighted toward the midtones like Lightroom clarity.
+       The blur scales with canvas size, as in addSoftness. Alpha is left
+       untouched so transparent corners stay transparent. */
+    function addClarity(canvas, amount){
+      if(!amount||amount<=0) return;
+      var w=canvas.width, h=canvas.height;
+      var k=Math.max(0.03,1/(1+amount*0.11));
+      var sw=Math.max(2,Math.round(w*k)), sh2=Math.max(2,Math.round(h*k));
+      var small=document.createElement("canvas"); small.width=sw; small.height=sh2;
+      var sctx=small.getContext("2d");
+      sctx.imageSmoothingEnabled=true;
+      sctx.drawImage(canvas,0,0,sw,sh2);
+      var blur=document.createElement("canvas"); blur.width=w; blur.height=h;
+      var bctx=blur.getContext("2d");
+      bctx.imageSmoothingEnabled=true;
+      bctx.drawImage(small,0,0,w,h);
+      var ctx=canvas.getContext("2d");
+      var id=ctx.getImageData(0,0,w,h), d=id.data;
+      var bd=bctx.getImageData(0,0,w,h).data;
+      var gain=amount/100*1.35;
+      for(var i=0;i<d.length;i+=4){
+        var lum=(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255;
+        var mask=Math.max(0.25,1-Math.abs(lum-0.5)*1.2)*(d[i+3]/255);
+        var g=gain*mask;
+        d[i]  +=(d[i]  -bd[i])  *g;
+        d[i+1]+=(d[i+1]-bd[i+1])*g;
+        d[i+2]+=(d[i+2]-bd[i+2])*g;
+      }
+      ctx.putImageData(id,0,0);
+    }
+
+    function addHalation(canvas, amount, keepAlpha){
       if(amount<=0) return;
       var w=canvas.width, h=canvas.height;
       var k=Math.min(1,288/Math.max(w,h));
@@ -1507,10 +1624,10 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
 
     /* ===== geometry: rotation angle + vertical/horizontal perspective,
        like iPhone Photos' straighten / vertical / horizontal sliders.
-       The output canvas grows to the transformed photo's bounding box, so
-       the whole photo always stays visible inside the frame — nothing is
-       cropped or zoomed to fill. Exposed corners stay transparent and the
-       frame colour (or black, with no frame) shows through. ===== */
+       After transforming, the photo is auto-cropped to the largest
+       centred rectangle (same aspect ratio) inscribed in the transformed
+       quad, so it fills the frame squarely with no empty wedge corners —
+       exactly how iPhone Photos straighten behaves. ===== */
     function geomOf(photo){
       return {angle:(photo&&photo.straighten)||0,
               v:(photo&&photo.perspV)||0, h:(photo&&photo.perspH)||0};
@@ -1530,14 +1647,38 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       return {x:X*Math.cos(aa)-Y*Math.sin(aa),
               y:X*Math.sin(aa)+Y*Math.cos(aa)};
     }
-    function geomBBox(ow,oh,g){
-      var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-      [[-ow/2,-oh/2],[ow/2,-oh/2],[ow/2,oh/2],[-ow/2,oh/2]].forEach(function(p){
-        var q=geomProject(p[0],p[1],ow,oh,g);
-        if(q.x<minX)minX=q.x; if(q.x>maxX)maxX=q.x;
-        if(q.y<minY)minY=q.y; if(q.y>maxY)maxY=q.y;
-      });
-      return {minX:minX,minY:minY,w:maxX-minX,h:maxY-minY};
+    /* largest centred rectangle with the photo's aspect ratio that fits
+       inside the transformed quad (binary search on its scale; the quad
+       is convex, so "all four corners inside" is monotone in scale).
+       A hair under the exact fit so edge pixels are fully covered. */
+    function geomCrop(ow,oh,g){
+      if(!geomActive(g)) return {w:ow,h:oh};
+      var quad=[[-ow/2,-oh/2],[ow/2,-oh/2],[ow/2,oh/2],[-ow/2,oh/2]]
+        .map(function(p){ return geomProject(p[0],p[1],ow,oh,g); });
+      function inside(px,py){
+        var sign=0;
+        for(var i=0;i<4;i++){
+          var a=quad[i], b=quad[(i+1)%4];
+          var cross=(b.x-a.x)*(py-a.y)-(b.y-a.y)*(px-a.x);
+          if(Math.abs(cross)<1e-9) continue;
+          var s=cross>0?1:-1;
+          if(sign&&s!==sign) return false;
+          sign=s;
+        }
+        return true;
+      }
+      function fits(s){
+        var hw=ow*s/2, hh=oh*s/2;
+        return inside(-hw,-hh)&&inside(hw,-hh)&&inside(hw,hh)&&inside(-hw,hh);
+      }
+      if(fits(1)) return {w:ow,h:oh};
+      var lo=0, hi=1;
+      for(var k=0;k<40;k++){
+        var mid=(lo+hi)/2;
+        if(fits(mid)) lo=mid; else hi=mid;
+      }
+      var s=Math.max(0.05,lo*0.999);
+      return {w:ow*s,h:oh*s};
     }
     /* draw one source triangle into its destination triangle (affine +
        clip); the destination is grown a hair so mesh seams never show */
@@ -1570,8 +1711,11 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
     }
 
     /* draw the source (90° rotation + geometry) into a fresh canvas.
-       fitBox (preview): shrink so the whole transformed photo fits
-       maxDim. Export keeps full resolution and lets the canvas grow. */
+       With geometry active the canvas is the inscribed crop rectangle
+       (see geomCrop): the transformed photo overflows it on every side,
+       so the result is a square-on photo with no empty corners.
+       fitBox (preview) fits that crop to maxDim; export keeps the
+       original pixel density, so preview and export frame identically. */
     function baseCanvas(photo, maxDim, geom, fitBox){
       var rot=((photo.rotation%4)+4)%4;
       var bw=(rot%2===0)?photo.w:photo.h;
@@ -1590,14 +1734,18 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
                       photo.w*scale0,photo.h*scale0);
         return c;
       }
-      var bboxN=geomBBox(bw,bh,g);
+      var cropN=geomCrop(bw,bh,g);
       var scale=fitBox
-        ? Math.min(1, maxDim/Math.max(bboxN.w,bboxN.h))
+        ? Math.min(1, maxDim/Math.max(cropN.w,cropN.h))
         : Math.min(1, maxDim/Math.max(bw,bh));
       var ow=bw*scale, oh=bh*scale;
-      var bbox=geomBBox(ow,oh,g);
-      c.width=Math.max(2,Math.ceil(bbox.w));
-      c.height=Math.max(2,Math.ceil(bbox.h));
+      var crop=geomCrop(ow,oh,g);
+      c.width=Math.max(2,Math.round(crop.w));
+      c.height=Math.max(2,Math.round(crop.h));
+      /* nudge the warped photo a couple of pixels larger about the
+         centre so the crop edges are covered solidly, with no
+         semi-transparent fringe against the frame colour */
+      var zoom=1+3/Math.max(2,Math.min(c.width,c.height));
       /* pure rotation is affine (one quad is exact); perspective needs a
          mesh, bounded so preview and export stay fast */
       var nx=1, ny=1;
@@ -1613,7 +1761,7 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
           var cx=ow*i/nx-ow/2, cy=oh*j/ny-oh/2;
           var dst=geomProject(cx,cy,ow,oh,g);
           pts.push({
-            d:{x:dst.x-bbox.minX, y:dst.y-bbox.minY},
+            d:{x:dst.x*zoom+c.width/2, y:dst.y*zoom+c.height/2},
             s:{x:(cx*cosT+cy*sinT)/scale+photo.w/2,
                y:(-cx*sinT+cy*cosT)/scale+photo.h/2}
           });
@@ -1979,10 +2127,11 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       var id=wctx.getImageData(0,0,work.width,work.height);
       processPixels(id,settings,preset);
       wctx.putImageData(id,0,0);
-      addSoftness(work,(preset.soft||0)*(settings.intensity/100),
-                  geomActive(geom));
-      addClarity(work,(preset.clarity||0)*(settings.intensity/100)); addHalation(work, settings.halation*(settings.intensity/100),
-                  geomActive(geom));
+      /* geometry output is auto-cropped and fully opaque, so no
+         transparent corners need preserving here */
+      addSoftness(work,(preset.soft||0)*(settings.intensity/100));
+      addClarity(work,(preset.clarity||0)*(settings.intensity/100));
+      addHalation(work, settings.halation*(settings.intensity/100));
       if(state.dateStamp) drawDateStamp(work,photo);
       var result=composeFrame(work,photo);
       var mg=frameMargins(base.width,base.height,photo);
@@ -2262,6 +2411,119 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       state.current=state.photos.length-1;
       enterEditor(); refreshStrip(); renderPresetThumbs(); scheduleRender();
     }
+
+    /* ================= in-app camera (silent) =================
+       The system camera (input capture) always plays a shutter sound
+       and a web page cannot mute it, so shooting happens here instead:
+       a getUserMedia live preview captured straight to a canvas.
+       No audio track is requested and no sound is played. If the
+       camera is unsupported or permission is denied, fall back to
+       picking from the photo library. */
+    var camStream=null, camFacing="environment", camToken=0;
+    function camSupported(){
+      return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+    }
+    function stopCamStream(){
+      if(camStream){
+        camStream.getTracks().forEach(function(t){ t.stop(); });
+        camStream=null;
+      }
+      var v=$("camVideo");
+      if(v) v.srcObject=null;
+    }
+    function layoutCamGrid(){
+      var v=$("camVideo"), grid=$("camGrid"), stage=$("camStage");
+      if(!v||!grid||!stage||!v.videoWidth||!v.videoHeight){
+        if(grid) grid.style.display="none";
+        return;
+      }
+      var cw=stage.clientWidth, ch=stage.clientHeight;
+      var scale=Math.min(cw/v.videoWidth,ch/v.videoHeight);
+      var w=v.videoWidth*scale, h=v.videoHeight*scale;
+      grid.style.display="";
+      grid.style.left=((cw-w)/2)+"px"; grid.style.top=((ch-h)/2)+"px";
+      grid.style.width=w+"px"; grid.style.height=h+"px";
+    }
+    function camError(msg){
+      $("camErrorText").textContent=msg;
+      $("camError").classList.add("on");
+      $("camShutterBtn").disabled=true;
+      $("camGrid").style.display="none";
+    }
+    function startCamStream(){
+      var token=++camToken;
+      stopCamStream();
+      $("camError").classList.remove("on");
+      $("camShutterBtn").disabled=true;
+      navigator.mediaDevices.getUserMedia({
+        audio:false,
+        video:{
+          facingMode:{ideal:camFacing},
+          width:{ideal:4032}, height:{ideal:3024}
+        }
+      }).then(function(stream){
+        if(token!==camToken||!$("cameraSheet").classList.contains("on")){
+          stream.getTracks().forEach(function(t){ t.stop(); });
+          return;
+        }
+        camStream=stream;
+        var v=$("camVideo");
+        v.srcObject=stream;
+        v.style.transform=(camFacing==="user")?"scaleX(-1)":"";
+        var play=v.play();
+        if(play&&play.catch) play.catch(function(){});
+      }).catch(function(err){
+        if(token!==camToken) return;
+        var denied=err&&(err.name==="NotAllowedError"||err.name==="SecurityError");
+        camError(denied
+          ?"카메라 권한이 없어요. 브라우저 설정에서 카메라를 허용하거나, 앨범에서 사진을 골라주세요."
+          :"이 기기에서는 카메라를 열 수 없어요. 앨범에서 사진을 골라주세요.");
+      });
+    }
+    function openCamera(){
+      if(!camSupported()){
+        toast("이 브라우저에서는 무음 촬영을 쓸 수 없어 앨범에서 고를게요.");
+        $("fileInput").click();
+        return;
+      }
+      $("cameraSheet").classList.add("on");
+      document.body.style.overflow="hidden";
+      startCamStream();
+    }
+    function closeCamera(){
+      camToken++;
+      stopCamStream();
+      $("cameraSheet").classList.remove("on");
+      document.body.style.overflow="";
+    }
+    function capturePhoto(){
+      var v=$("camVideo");
+      if(!camStream||!v.videoWidth||!v.videoHeight) return;
+      var c=document.createElement("canvas");
+      c.width=v.videoWidth; c.height=v.videoHeight;
+      var ctx=c.getContext("2d");
+      if(camFacing==="user"){
+        /* mirror the capture to match the mirrored selfie preview */
+        ctx.translate(c.width,0); ctx.scale(-1,1);
+      }
+      ctx.drawImage(v,0,0,c.width,c.height);
+      var flash=$("camFlash");
+      flash.classList.remove("go"); void flash.offsetWidth;
+      flash.classList.add("go");
+      var now=new Date();
+      function pad(n){ return String(n).padStart(2,"0"); }
+      var stamp=now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate())+
+                " "+pad(now.getHours())+":"+pad(now.getMinutes())+":"+pad(now.getSeconds());
+      var name="암실_"+now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+
+               "_"+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds())+".jpg";
+      addPhoto(c,c.width,c.height,name,now.getTime(),{datetime:stamp});
+      /* the datetime is the capture time, not file EXIF */
+      state.photos[state.photos.length-1].exifFound=false;
+      state.current=state.photos.length-1;
+      closeCamera();
+      enterEditor(); refreshStrip(); renderPresetThumbs(); scheduleRender();
+      toast("무음으로 촬영했어요. 프리셋을 골라보세요.");
+    }
     function enterEditor(){
       $("emptyState").style.display="none";
       $("editor").classList.add("on");
@@ -2426,7 +2688,8 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
         var id=cctx.getImageData(0,0,tw,th);
         processPixels(id,s,p);
         cctx.putImageData(id,0,0);
-        addSoftness(crop,p.soft||0); addClarity(crop,p.clarity||0);
+        addSoftness(crop,p.soft||0);
+        addClarity(crop,p.clarity||0);
         addHalation(crop,s.halation);
         var target=presetBtns[p.id].canvas;
         target.getContext("2d").drawImage(crop,0,0);
@@ -2679,12 +2942,12 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       var isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||
                 (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
       var maxArea=isIOS?14500000:40000000;
-      /* rotation/perspective grow the canvas to the photo's bounding
-         box; cap the area on that grown size, not the original */
-      var bbox=geomBBox(w,h,geomOf(photo));
-      var scale=Math.min(1,Math.sqrt(maxArea/(bbox.w*bbox.h)));
+      /* rotation/perspective auto-crop to the inscribed rectangle;
+         cap the area on that cropped size */
+      var crop=geomCrop(w,h,geomOf(photo));
+      var scale=Math.min(1,Math.sqrt(maxArea/(crop.w*crop.h)));
       for(;;){
-        var W=Math.ceil(bbox.w*scale), H=Math.ceil(bbox.h*scale), m=frameMargins(W,H,photo);
+        var W=Math.ceil(crop.w*scale), H=Math.ceil(crop.h*scale), m=frameMargins(W,H,photo);
         if((W+m.side*2)*(H+m.top+m.bottom)<=maxArea) break;
         scale*=0.98;
       }
@@ -2829,13 +3092,33 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
 
       $("chooseBtn").addEventListener("click",function(){ $("fileInput").click(); });
       $("addBtn").addEventListener("click",function(){ $("fileInput").click(); });
-      $("cameraBtn").addEventListener("click",function(){ $("cameraInput").click(); });
+      $("cameraBtn").addEventListener("click",openCamera);
       $("sampleBtn").addEventListener("click",loadSample);
       $("fileInput").addEventListener("change",function(e){
         handleFiles(e.target.files); e.target.value="";
       });
-      $("cameraInput").addEventListener("change",function(e){
-        handleFiles(e.target.files); e.target.value="";
+      $("camCloseBtn").addEventListener("click",closeCamera);
+      $("camShutterBtn").addEventListener("click",capturePhoto);
+      $("camFlipBtn").addEventListener("click",function(){
+        camFacing=(camFacing==="environment")?"user":"environment";
+        if($("cameraSheet").classList.contains("on")) startCamStream();
+      });
+      function camToAlbum(){
+        closeCamera();
+        $("fileInput").click();
+      }
+      $("camGalleryBtn").addEventListener("click",camToAlbum);
+      $("camAlbumBtn").addEventListener("click",camToAlbum);
+      $("camVideo").addEventListener("loadedmetadata",function(){
+        $("camShutterBtn").disabled=false;
+        layoutCamGrid();
+      });
+      window.addEventListener("resize",function(){
+        if($("cameraSheet").classList.contains("on")) layoutCamGrid();
+      });
+      document.addEventListener("visibilitychange",function(){
+        if(document.hidden&&$("cameraSheet").classList.contains("on"))
+          closeCamera();
       });
 
       var dz=$("dropZone");
@@ -3098,7 +3381,8 @@ mk("f-hanabi","fuji","domario","Classic Neg. 기반 · 강한 작은 입자 · �
       var s=Object.assign({},p.v,{intensity:100});
       var id=ctx.getImageData(0,0,320,320);
       processPixels(id,s,p); ctx.putImageData(id,0,0);
-      addSoftness(cv,p.soft||0); addClarity(cv,p.clarity||0);
+      addSoftness(cv,p.soft||0);
+      addClarity(cv,p.clarity||0);
       addHalation(cv,s.halation);
       var lab=document.createElement("span"); lab.className="mq-label";
       var nm=document.createElement("b"); nm.textContent=p.name;
