@@ -544,7 +544,10 @@
       button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
       /* ----- empty state ----- */
-      .empty{max-width:1120px;padding:22px 24px 72px}
+      /* standalone + black-translucent: content runs under the status
+         bar, so every top edge carries the safe-area inset itself */
+      .empty{max-width:1120px;
+        padding:calc(22px + env(safe-area-inset-top,0px)) 24px 72px}
       .brand{border-bottom:0;padding:4px 0 8px;align-items:center}
       .wordmark .kr{font-size:27px;letter-spacing:.1em}
       .wordmark .kr i,.tool-mark i{color:#d63c30}
@@ -598,7 +601,8 @@
       .copyright{margin:14px 0 0;text-align:center;color:#4a4a4a;font-size:11px;letter-spacing:.08em}
 
       /* ----- editor chrome: minimal icons ----- */
-      .editor{max-width:1560px;padding:0 26px 28px}
+      .editor{max-width:1560px;
+        padding:env(safe-area-inset-top,0px) 26px 28px}
       .toolbar{gap:4px;margin-bottom:0;padding:12px 0 10px;flex-wrap:nowrap}
       .tool-mark{font-size:21px;letter-spacing:.1em;padding-right:10px}
       .toolbar .fileinfo{margin-right:auto}
@@ -612,12 +616,18 @@
       .tool-btn.save{width:auto;padding:0 22px;border-radius:999px;background:#fff;color:#000;
         font-weight:750;font-size:14px;box-shadow:none;margin-left:6px}
       .tool-btn.save:hover{background:#e8e8e8}
+      /* labelled way back to the first screen, not a bare × */
+      #restartBtn{width:auto;padding:0 13px 0 8px;gap:1px;
+        border:1px solid #383838;border-radius:999px;
+        font-size:13px;font-weight:700;color:#fff}
+      #restartBtn:hover{background:#1d1d1d;border-color:#555}
       .layout{grid-template-columns:minmax(0,1fr) 404px;gap:34px}
       .stage-col{top:76px}
       .stage{background:#000;border:0;border-radius:0;box-shadow:none;padding:18px 8px;
         min-height:calc(100dvh - 190px)}
-      .canvas-wrap canvas{border-radius:0;box-shadow:none;
-        max-height:max(300px,calc(100dvh - 226px))}
+      /* fitPreview() sizes the canvas explicitly; a CSS max-height on
+         top of that would clamp height alone and distort/clip it */
+      .canvas-wrap canvas{border-radius:0;box-shadow:none;max-height:none}
       .wipe-line{background:#fff;box-shadow:none}
       .vf,.hud{display:none}
       .stage-nav{background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;
@@ -778,11 +788,20 @@
          never the system camera, so no shutter sound) ----- */
       .camera-sheet{position:fixed;inset:0;z-index:70;background:#000;color:#fff;
         display:none;flex-direction:column;
-        padding-top:env(safe-area-inset-top,0px)}
+        padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
       .camera-sheet.on{display:flex}
-      .cam-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 14px}
-      .cam-top .cam-title{margin:0 auto;font-size:12.5px;font-weight:650;
+      .cam-top{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;
+        align-items:center;gap:8px;
+        padding:6px calc(14px + env(safe-area-inset-right,0px)) 8px
+          calc(14px + env(safe-area-inset-left,0px))}
+      .cam-top .cam-title{font-size:12.5px;font-weight:650;
         letter-spacing:.14em;color:#bbb}
+      /* obvious way out without shooting: labelled pill, top-left */
+      .cam-back-btn{justify-self:start;display:inline-flex;align-items:center;gap:1px;
+        height:44px;min-height:44px;padding:0 17px 0 10px;
+        border:1px solid #3d3d3d;border-radius:999px;background:#171717;
+        color:#fff;font-size:14px;font-weight:700}
+      .cam-back-btn:active{background:#2a2a2a}
       .cam-icon-btn{width:44px;height:44px;min-height:44px;border-radius:50%;
         display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
       .cam-icon-btn:active{background:#1d1d1d}
@@ -819,7 +838,9 @@
 
       /* ----- phone: VSCO editor layout ----- */
       @media (max-width:920px){
-        .empty{padding:18px 18px 60px}
+        .empty{padding:calc(18px + env(safe-area-inset-top,0px))
+          calc(18px + env(safe-area-inset-right,0px)) 60px
+          calc(18px + env(safe-area-inset-left,0px))}
         .drop{padding-top:42px}
         .drop h1{font-size:43px;max-width:none}
         .badge-spin{display:none}
@@ -828,8 +849,12 @@
         .mq-frame{width:134px}
         .brand .hint{display:none}
         .wordmark .kr{font-size:24px}
-        .editor.on{padding:0}
-        .toolbar{padding:8px 10px 6px;gap:2px;overflow:visible}
+        /* safe-area on top: the toolbar (and the photo under it) must
+           clear the status bar / notch instead of hiding behind it.
+           Border-box keeps this inside the 100dvh editor height. */
+        .editor.on{padding:env(safe-area-inset-top,0px) 0 0}
+        .toolbar{padding:10px calc(10px + env(safe-area-inset-right,0px)) 8px
+          calc(10px + env(safe-area-inset-left,0px));gap:2px;overflow:visible}
         .tool-mark{font-size:19px;padding-right:8px;margin-right:auto}
         .toolbar .fileinfo{display:none}
         .tool-btn{width:40px;height:40px;min-height:40px;padding:0;font-size:13px;order:0}
@@ -840,9 +865,9 @@
         /* the desktop sticky offset must not shift the stage down over
            the panel on phones — that hid the frame's bottom band */
         .stage-col{position:relative;top:auto}
-        .stage{padding:6px 0 2px;min-height:0;border-radius:0}
-        .stage-col .canvas-wrap canvas{max-height:47dvh}
-        .stage-col:has(.strip:not(.single)) .canvas-wrap canvas{max-height:38dvh}
+        .stage{padding:10px 0 6px;min-height:0;border-radius:0}
+        .stage-col .canvas-wrap canvas{max-height:none}
+        .stage-col:has(.strip:not(.single)) .canvas-wrap canvas{max-height:none}
         .stage-nav{opacity:.55}
         .strip{margin-top:4px;padding:6px 10px;border-radius:0}
         .thumb{width:62px;height:46px;min-height:46px}
@@ -863,6 +888,12 @@
         .contact-btn{height:42px;margin-bottom:12px}
         .cur-preset{max-width:58%}
         .frame-opt .fo-desc{display:none}
+      }
+      @media (max-width:380px){
+        .toolbar{gap:0}
+        .tool-mark{font-size:17px;padding-right:2px}
+        #restartBtn{padding:0 10px 0 6px}
+        .tool-btn.save{padding:0 15px}
       }
     </style>
   </head>
@@ -933,8 +964,8 @@
         <button type="button" class="tool-btn" id="compareBtn" aria-pressed="false" aria-label="원본 보기" title="원본 보기">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16" /><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" fill="currentColor" stroke="none"/></svg>
         </button>
-        <button type="button" class="tool-btn" id="restartBtn" aria-label="새로 시작" title="새로 시작">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <button type="button" class="tool-btn" id="restartBtn" aria-label="처음 화면으로 돌아가기" title="처음 화면으로">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>처음</span>
         </button>
         <button type="button" class="tool-btn save" id="saveTopBtn">저장</button>
       </div>
@@ -1057,11 +1088,11 @@
          unlike the system camera which always plays a shutter sound -->
     <div class="camera-sheet" id="cameraSheet" role="dialog" aria-modal="true" aria-label="무음 촬영">
       <div class="cam-top">
-        <button type="button" class="cam-icon-btn" id="camCloseBtn" aria-label="카메라 닫기">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <button type="button" class="cam-back-btn" id="camCloseBtn" aria-label="뒤로 가기 · 촬영하지 않고 처음 화면으로" title="촬영하지 않고 처음 화면으로">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>뒤로</span>
         </button>
         <span class="cam-title">무음 촬영</span>
-        <span class="cam-icon-btn" aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
       </div>
       <div class="cam-stage" id="camStage">
         <video id="camVideo" autoplay muted playsinline aria-label="카메라 미리보기"></video>
@@ -2496,6 +2527,16 @@
       $("cameraSheet").classList.remove("on");
       document.body.style.overflow="";
     }
+    /* 뒤로: don't shoot — kill the stream and land back on the first
+       screen (the camera is only opened from there, so the editor is
+       never on underneath; if it somehow were, keep the photos). */
+    function camBackToHome(){
+      closeCamera();
+      if(!$("editor").classList.contains("on")){
+        $("emptyState").style.display="";
+        window.scrollTo({top:0});
+      }
+    }
     function capturePhoto(){
       var v=$("camVideo");
       if(!camStream||!v.videoWidth||!v.videoHeight) return;
@@ -2810,9 +2851,22 @@
         -parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
       var vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
       var mobile=window.matchMedia("(max-width:920px)").matches;
-      var maxH=mobile
-        ? vh*($("strip").classList.contains("single")?0.47:0.38)
-        : Math.max(300,vh-226);
+      var maxH;
+      if(mobile){
+        /* Budget from the real column, not a bare % of the viewport:
+           editor height (safe-area top already inside it) minus the
+           toolbar, the photo strip and a peek of the panel. A tall
+           portrait photo then always fits whole, top included. */
+        var editor=$("editor"), strip=$("strip");
+        var toolbar=editor.querySelector(".toolbar");
+        var stripH=strip.classList.contains("single")?0:strip.offsetHeight+4;
+        var room=editor.clientHeight-(toolbar?toolbar.offsetHeight:0)-stripH
+          -parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-168;
+        maxH=Math.max(200,Math.min(
+          vh*(strip.classList.contains("single")?0.46:0.37),room));
+      }else{
+        maxH=Math.max(300,vh-226);
+      }
       var scale=Math.min(availW/main.width,maxH/main.height,1);
       if(!(scale>0)) return;
       var w=Math.max(1,Math.round(main.width*scale));
@@ -3097,7 +3151,7 @@
       $("fileInput").addEventListener("change",function(e){
         handleFiles(e.target.files); e.target.value="";
       });
-      $("camCloseBtn").addEventListener("click",closeCamera);
+      $("camCloseBtn").addEventListener("click",camBackToHome);
       $("camShutterBtn").addEventListener("click",capturePhoto);
       $("camFlipBtn").addEventListener("click",function(){
         camFacing=(camFacing==="environment")?"user":"environment";
@@ -3218,10 +3272,14 @@
       if(document.fonts&&document.fonts.ready)
         document.fonts.ready.then(function(){ scheduleRender(); });
       var fitQueued=false;
-      window.addEventListener("resize",function(){
+      function queueFit(){
         if(fitQueued) return; fitQueued=true;
         requestAnimationFrame(function(){ fitQueued=false; fitPreview(); });
-      });
+      }
+      window.addEventListener("resize",queueFit);
+      window.addEventListener("orientationchange",queueFit);
+      if(window.visualViewport)
+        window.visualViewport.addEventListener("resize",queueFit);
 
       $("resetBtn").addEventListener("click",function(){
         applyPreset(state.preset);
