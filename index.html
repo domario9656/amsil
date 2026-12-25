@@ -786,26 +786,35 @@
 
       /* ----- in-app camera (silent: live preview + canvas capture,
          never the system camera, so no shutter sound) ----- */
-      .camera-sheet{position:fixed;inset:0;z-index:70;background:#000;color:#fff;
+      .camera-sheet{position:fixed;inset:0;z-index:200;background:#000;color:#fff;
         display:none;flex-direction:column;
         padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
       .camera-sheet.on{display:flex}
       .cam-top{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;
-        align-items:center;gap:8px;
+        align-items:center;gap:8px;min-height:64px;
         padding:6px calc(14px + env(safe-area-inset-right,0px)) 8px
           calc(14px + env(safe-area-inset-left,0px))}
       .cam-top .cam-title{font-size:12.5px;font-weight:650;
         letter-spacing:.14em;color:#bbb}
-      /* obvious way out without shooting: labelled pill, top-left */
-      .cam-back-btn{justify-self:start;display:inline-flex;align-items:center;gap:1px;
-        height:44px;min-height:44px;padding:0 17px 0 10px;
-        border:1px solid #3d3d3d;border-radius:999px;background:#171717;
-        color:#fff;font-size:14px;font-weight:700}
-      .cam-back-btn:active{background:#2a2a2a}
+      /* Way out without shooting. Fixed to the viewport's top layer —
+         above the video, grid, flash and error state — inside the
+         safe area, so nothing can cover it or push it off-screen. */
+      .cam-back-btn{position:fixed;z-index:999;
+        top:calc(env(safe-area-inset-top,0px) + 14px);
+        left:calc(env(safe-area-inset-left,0px) + 14px);
+        display:inline-flex;align-items:center;gap:2px;
+        height:48px;min-height:48px;padding:0 19px 0 11px;
+        border:1px solid rgba(255,255,255,.45);border-radius:999px;
+        background:rgba(0,0,0,.55);color:#fff;
+        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        font-size:15px;font-weight:750;
+        box-shadow:0 6px 20px rgba(0,0,0,.45)}
+      .cam-back-btn:active{background:rgba(60,60,60,.75)}
       .cam-icon-btn{width:44px;height:44px;min-height:44px;border-radius:50%;
         display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
       .cam-icon-btn:active{background:#1d1d1d}
-      .cam-stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden}
+      .cam-stage{position:relative;flex:1 1 auto;min-height:0;background:#000;overflow:hidden;
+        touch-action:none}
       .cam-stage video{position:absolute;inset:0;width:100%;height:100%;
         object-fit:contain;background:#000}
       .cam-grid{position:absolute;pointer-events:none;opacity:.5;
@@ -835,6 +844,19 @@
         border-radius:50%;background:#fff}
       .cam-shutter:active{transform:scale(.92)}
       .cam-shutter[disabled]{opacity:.35;pointer-events:none}
+      /* zoom steps just above the shutter, iPhone-camera style */
+      .cam-zoom{position:relative;flex:0 0 auto;display:flex;align-items:center;
+        justify-content:center;padding:12px 16px 2px}
+      .cam-zoom-group{display:inline-flex;gap:2px;padding:3px;border-radius:999px;
+        background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
+      .cam-zoom-btn{width:46px;height:38px;min-height:38px;border-radius:999px;
+        color:#ddd;font-size:13.5px;font-weight:700;
+        font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
+      .cam-zoom-btn:active{background:rgba(255,255,255,.22)}
+      .cam-zoom-btn[aria-pressed="true"]{background:#fff;color:#000}
+      .cam-zoom-btn[disabled]{opacity:.35;pointer-events:none}
+      .cam-zoom-label{position:absolute;left:calc(50% + 84px);color:#bbb;
+        font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
 
       /* ----- phone: VSCO editor layout ----- */
       @media (max-width:920px){
@@ -1102,6 +1124,14 @@
           <span id="camErrorText">카메라를 열 수 없어요.</span>
           <button type="button" class="btn primary" id="camAlbumBtn">앨범에서 사진 고르기</button>
         </div>
+      </div>
+      <div class="cam-zoom" role="group" aria-label="줌">
+        <div class="cam-zoom-group">
+          <button type="button" class="cam-zoom-btn" data-zoom="1" aria-pressed="true" disabled>1×</button>
+          <button type="button" class="cam-zoom-btn" data-zoom="2" aria-pressed="false" disabled>2×</button>
+          <button type="button" class="cam-zoom-btn" data-zoom="3" aria-pressed="false" disabled>3×</button>
+        </div>
+        <span class="cam-zoom-label" id="camZoomLabel" aria-hidden="true"></span>
       </div>
       <div class="cam-bottom">
         <div class="cam-side">
@@ -2451,8 +2481,49 @@
        camera is unsupported or permission is denied, fall back to
        picking from the photo library. */
     var camStream=null, camFacing="environment", camToken=0;
+    /* Zoom: hardware zoom via track constraints when the device
+       exposes it, otherwise digital — preview scaled up and the
+       capture centre-cropped by the same factor, so the saved
+       photo is zoomed too. */
+    var camZoom=1, camNativeZoom=false, camZoomMin=1, camZoomMax=3;
     function camSupported(){
       return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+    }
+    function camTrack(){
+      return camStream?camStream.getVideoTracks()[0]:null;
+    }
+    function syncCamZoomUI(){
+      document.querySelectorAll(".cam-zoom-btn").forEach(function(b){
+        b.setAttribute("aria-pressed",
+          Math.abs(parseFloat(b.dataset.zoom)-camZoom)<0.01?"true":"false");
+      });
+      var whole=[1,2,3].some(function(z){ return Math.abs(z-camZoom)<0.01; });
+      $("camZoomLabel").textContent=whole?"":camZoom.toFixed(1)+"×";
+    }
+    function setCamZoomEnabled(on){
+      document.querySelectorAll(".cam-zoom-btn").forEach(function(b){
+        b.disabled=!on;
+      });
+    }
+    function applyCamZoom(z){
+      camZoom=Math.max(camZoomMin,Math.min(camZoomMax,z));
+      var v=$("camVideo"), track=camTrack();
+      if(camNativeZoom&&track&&track.applyConstraints){
+        v.style.transform=(camFacing==="user")?"scaleX(-1)":"";
+        try{
+          var p=track.applyConstraints({advanced:[{zoom:camZoom}]});
+          if(p&&p.catch) p.catch(function(){
+            camNativeZoom=false; camZoomMax=3; applyCamZoom(camZoom);
+          });
+        }catch(e){
+          camNativeZoom=false; camZoomMax=3; applyCamZoom(camZoom); return;
+        }
+      }else{
+        v.style.transform=((camFacing==="user")?"scaleX(-1) ":"")+
+          "scale("+camZoom+")";
+      }
+      syncCamZoomUI();
+      layoutCamGrid();
     }
     function stopCamStream(){
       if(camStream){
@@ -2471,6 +2542,10 @@
       var cw=stage.clientWidth, ch=stage.clientHeight;
       var scale=Math.min(cw/v.videoWidth,ch/v.videoHeight);
       var w=v.videoWidth*scale, h=v.videoHeight*scale;
+      /* digital zoom scales the preview, so the thirds grid grows
+         with it until it fills the stage */
+      var dz=camNativeZoom?1:camZoom;
+      w=Math.min(cw,w*dz); h=Math.min(ch,h*dz);
       grid.style.display="";
       grid.style.left=((cw-w)/2)+"px"; grid.style.top=((ch-h)/2)+"px";
       grid.style.width=w+"px"; grid.style.height=h+"px";
@@ -2479,13 +2554,16 @@
       $("camErrorText").textContent=msg;
       $("camError").classList.add("on");
       $("camShutterBtn").disabled=true;
+      setCamZoomEnabled(false);
       $("camGrid").style.display="none";
+      /* the fixed ‹ 뒤로 button stays visible above this state */
     }
     function startCamStream(){
       var token=++camToken;
       stopCamStream();
       $("camError").classList.remove("on");
       $("camShutterBtn").disabled=true;
+      setCamZoomEnabled(false);
       navigator.mediaDevices.getUserMedia({
         audio:false,
         video:{
@@ -2500,7 +2578,17 @@
         camStream=stream;
         var v=$("camVideo");
         v.srcObject=stream;
-        v.style.transform=(camFacing==="user")?"scaleX(-1)":"";
+        /* hardware zoom if this track exposes it, else digital */
+        var track=camTrack();
+        var caps=(track&&track.getCapabilities)?track.getCapabilities():null;
+        if(caps&&caps.zoom&&typeof caps.zoom.max==="number"&&caps.zoom.max>1){
+          camNativeZoom=true;
+          camZoomMin=Math.max(1,caps.zoom.min||1);
+          camZoomMax=Math.min(3,caps.zoom.max);
+        }else{
+          camNativeZoom=false; camZoomMin=1; camZoomMax=3;
+        }
+        applyCamZoom(camZoom);
         var play=v.play();
         if(play&&play.catch) play.catch(function(){});
       }).catch(function(err){
@@ -2517,6 +2605,7 @@
         $("fileInput").click();
         return;
       }
+      camZoom=1; syncCamZoomUI();
       $("cameraSheet").classList.add("on");
       document.body.style.overflow="hidden";
       startCamStream();
@@ -2540,14 +2629,20 @@
     function capturePhoto(){
       var v=$("camVideo");
       if(!camStream||!v.videoWidth||!v.videoHeight) return;
+      /* digital zoom: crop the centre by the zoom factor so the
+         saved photo matches the zoomed preview (hardware zoom is
+         already baked into the frame) */
+      var dz=camNativeZoom?1:camZoom;
+      var sw=Math.round(v.videoWidth/dz), sh=Math.round(v.videoHeight/dz);
+      var sx=Math.round((v.videoWidth-sw)/2), sy=Math.round((v.videoHeight-sh)/2);
       var c=document.createElement("canvas");
-      c.width=v.videoWidth; c.height=v.videoHeight;
+      c.width=sw; c.height=sh;
       var ctx=c.getContext("2d");
       if(camFacing==="user"){
         /* mirror the capture to match the mirrored selfie preview */
         ctx.translate(c.width,0); ctx.scale(-1,1);
       }
-      ctx.drawImage(v,0,0,c.width,c.height);
+      ctx.drawImage(v,sx,sy,sw,sh,0,0,sw,sh);
       var flash=$("camFlash");
       flash.classList.remove("go"); void flash.offsetWidth;
       flash.classList.add("go");
@@ -3155,7 +3250,37 @@
       $("camShutterBtn").addEventListener("click",capturePhoto);
       $("camFlipBtn").addEventListener("click",function(){
         camFacing=(camFacing==="environment")?"user":"environment";
+        camZoom=1; syncCamZoomUI();
         if($("cameraSheet").classList.contains("on")) startCamStream();
+      });
+      document.querySelectorAll(".cam-zoom-btn").forEach(function(b){
+        b.addEventListener("click",function(){
+          applyCamZoom(parseFloat(b.dataset.zoom));
+        });
+      });
+      /* pinch to zoom on the preview */
+      var pinchDist=0, pinchZoom=1;
+      function touchDist(t){
+        var dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY;
+        return Math.hypot(dx,dy);
+      }
+      var camStage=$("camStage");
+      camStage.addEventListener("touchstart",function(e){
+        if(e.touches.length===2){
+          pinchDist=touchDist(e.touches); pinchZoom=camZoom;
+          e.preventDefault();
+        }
+      },{passive:false});
+      camStage.addEventListener("touchmove",function(e){
+        if(e.touches.length===2&&pinchDist>0){
+          e.preventDefault();
+          applyCamZoom(pinchZoom*touchDist(e.touches)/pinchDist);
+        }
+      },{passive:false});
+      ["touchend","touchcancel"].forEach(function(ev){
+        camStage.addEventListener(ev,function(e){
+          if(e.touches.length<2) pinchDist=0;
+        });
       });
       function camToAlbum(){
         closeCamera();
@@ -3165,6 +3290,7 @@
       $("camAlbumBtn").addEventListener("click",camToAlbum);
       $("camVideo").addEventListener("loadedmetadata",function(){
         $("camShutterBtn").disabled=false;
+        setCamZoomEnabled(true);
         layoutCamGrid();
       });
       window.addEventListener("resize",function(){
