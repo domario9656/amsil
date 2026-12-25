@@ -843,6 +843,38 @@
         #restartBtn{padding:0 10px 0 6px}
         .tool-btn.save{padding:0 15px}
       }
+
+      /* ----- overwrite choice / revert / recent work ----- */
+      .resume-card{display:flex;gap:16px;align-items:center;margin:34px 0 0;
+        border:1px solid #262626;border-radius:18px;padding:16px;background:#0c0c0c}
+      .resume-card[hidden]{display:none}
+      .resume-card img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#1a1a1a}
+      .resume-body{min-width:0;flex:1}
+      .resume-body b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .resume-body span{display:block;color:#8a8a8a;font-size:12.5px;line-height:1.55;margin-top:3px;word-break:keep-all}
+      .resume-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .resume-actions .btn{height:42px;padding:0 18px;font-size:13.5px}
+      .resume-actions .btn.quiet{border-color:transparent;color:#8a8a8a;padding:0 10px}
+      .resume-actions .btn.quiet:hover{color:#fff}
+      .choice-opt{display:block;width:100%;text-align:left;border:1px solid #2c2c2c;
+        border-radius:16px;padding:16px 18px;margin-bottom:10px;background:#141414;
+        transition:border-color .15s,background .15s}
+      .choice-opt:hover{border-color:#666;background:#1a1a1a}
+      .choice-opt:active{transform:scale(.985)}
+      .choice-opt b{display:block;font-size:16px;font-weight:750;color:#fff}
+      .choice-opt span{display:block;color:#9a9a9a;font-size:13px;line-height:1.6;margin-top:4px;word-break:keep-all}
+      .choice-opt.overwrite{border-color:#4a4a4a}
+      .overwrite-guide{border:1px solid #333;border-radius:14px;background:#141414;
+        color:#ddd;font-size:13.5px;line-height:1.65;padding:13px 16px;margin:0 0 14px;
+        text-align:left;word-break:keep-all}
+      .overwrite-guide[hidden]{display:none}
+      .overwrite-guide b{color:#fff}
+      #revertBtn.armed{border-color:#d63c30;color:#ff8a80}
+      @media (max-width:920px){
+        .resume-card{gap:13px;padding:14px}
+        .resume-card img{width:68px;height:68px}
+        .resume-actions .btn{height:40px;padding:0 15px}
+      }
     </style>
   </head>
   <body>
@@ -879,6 +911,18 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></svg>
               <span>사진 파일은 밖으로 나가지 않는다. 현상은 이 화면 안에서 끝난다.</span>
             </div>
+          </div>
+        </div>
+      </section>
+      <section class="resume-card" id="resumeCard" hidden aria-label="최근 작업">
+        <img id="resumeThumb" alt="최근 작업 사진" />
+        <div class="resume-body">
+          <b id="resumeTitle">최근 작업</b>
+          <span id="resumeMeta"></span>
+          <div class="resume-actions">
+            <button type="button" class="btn primary" id="resumeBtn">이어서 편집</button>
+            <button type="button" class="btn ghost" id="resumeOrigBtn">원본으로 복귀</button>
+            <button type="button" class="btn quiet" id="resumeDeleteBtn">보관 지우기</button>
           </div>
         </div>
       </section>
@@ -1025,6 +1069,8 @@
             <button type="button" class="btn primary" id="saveBtn">이 사진 저장</button>
             <button type="button" class="btn ghost" id="saveAllBtn" style="display:none">전체 ZIP으로 저장</button>
             <button type="button" class="btn ghost" id="resetBtn">조정 초기화</button>
+            <button type="button" class="btn ghost" id="revertBtn">원본으로 복귀</button>
+            <div class="save-note">저장을 누르면 새 사진으로 저장할지, 원본을 지우고 덮어쓸지 고를 수 있어요. 최근 작업 1건(원본+편집 상태)은 이 기기 안에만 보관돼, 앱을 다시 열어도 이어서 편집하거나 원본으로 복귀할 수 있어요. 새 사진을 열면 이전 보관은 교체됩니다.</div>
             <div class="save-note">고해상도로 저장돼요. 아이폰에서는 기기 제한 때문에 최대 약 1,450만 화소로 저장됩니다. 같은 프리셋과 조정이 모든 사진에 적용돼요.</div>
           </div>
         </aside>
@@ -1041,9 +1087,25 @@
         <div class="save-meta" id="saveMeta"></div>
         <img id="saveImg" alt="저장할 사진 미리보기" />
         <p class="save-help" id="saveHelp">아래 버튼으로 사진 앱에 저장하거나, 이미지를 길게 눌러 ‘사진에 추가’를 선택하세요.</p>
+        <p class="overwrite-guide" id="overwriteGuide" hidden><b>덮어쓰기 마무리:</b> 보정본을 사진 앱에 저장한 뒤, 사진 앱에서 원본을 삭제하세요. 그러면 한 장만 남아 용량이 늘지 않아요. 웹앱은 사진 앱 원본을 직접 지울 수 없어 이 한 단계만 직접 해주셔야 해요.</p>
         <button type="button" class="btn primary" id="shareSaveBtn">사진 앱에 저장 · 공유</button>
         <button type="button" class="btn ghost" id="downloadSaveBtn">파일로 다운로드</button>
         <button type="button" class="btn ghost" id="closeSaveBtn">닫기</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="saveChoiceSheet" role="dialog" aria-modal="true" aria-label="저장 방식 선택">
+      <div class="save-card">
+        <h3>어떻게 저장할까요?</h3>
+        <p class="save-help">웹앱은 사진 앱의 원본을 직접 덮어쓰거나 지울 수 없어요. 덮어쓰기를 고르면 보정본을 먼저 저장하고, 원본 삭제까지 안내해 드려요.</p>
+        <button type="button" class="choice-opt" id="choiceNewBtn">
+          <b>새 사진으로 저장</b>
+          <span>원본은 그대로 두고 보정본을 한 장 더 저장해요.</span>
+        </button>
+        <button type="button" class="choice-opt overwrite" id="choiceOverwriteBtn">
+          <b>덮어쓰기 (원본 삭제 안내)</b>
+          <span>보정본을 저장한 뒤 사진 앱에서 원본을 지우면 한 장만 남아 용량이 유지돼요.</span>
+        </button>
+        <button type="button" class="btn ghost" id="choiceCancelBtn">취소</button>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -1348,10 +1410,10 @@
 
     var $ = function(id){ return document.getElementById(id); };
     var toastTimer = null;
-    function toast(msg){
+    function toast(msg, ms){
       var t = $("toast"); t.textContent = msg; t.classList.add("on");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+      toastTimer = setTimeout(function(){ t.classList.remove("on"); }, ms||2600);
     }
     function busy(on, text){
       $("busyText").textContent = text || "변환 중…";
@@ -2299,7 +2361,7 @@
 
     /* ================= loading photos ================= */
     var uid=0;
-    function addPhoto(src,w,h,name,lastModified,exif){
+    function addPhoto(src,w,h,name,lastModified,exif,blob){
       var thumb=document.createElement("canvas");
       var ts=Math.min(1,240/Math.max(w,h));
       thumb.width=Math.max(2,Math.round(w*ts)); thumb.height=Math.max(2,Math.round(h*ts));
@@ -2309,6 +2371,8 @@
         lastModified:lastModified||Date.now(), rotation:0,
         straighten:0, perspV:0, perspH:0,
         exif:Object.assign(emptyExif(),exif||{}), exifFound:!!exif,
+        originalBlob:blob||null,
+        originalExif:Object.assign(emptyExif(),exif||{}),
         thumb:thumb.toDataURL("image/jpeg",0.8)
       });
     }
@@ -2319,7 +2383,7 @@
           .then(parseExif).catch(function(){ return null; });
         var done=function(src,w,h){
           exifPromise.then(function(exif){
-            addPhoto(src,w,h,file.name,file.lastModified,exif); resolve(true);
+            addPhoto(src,w,h,file.name,file.lastModified,exif,file); resolve(true);
           });
         };
         if(window.createImageBitmap){
@@ -2339,7 +2403,7 @@
       var files=Array.prototype.slice.call(fileList||[]);
       if(!files.length) return;
       busy(true,"사진 불러오는 중…");
-      var wasEmpty=state.photos.length===0;
+      var firstNew=state.photos.length;
       files.reduce(function(chain,f,i){
         return chain.then(function(list){
           busy(true,(i+1)+" / "+files.length+"장 불러오는 중…");
@@ -2350,7 +2414,7 @@
         var ok=results.filter(Boolean).length;
         if(!ok){ toast("이미지를 열 수 없어요. JPG·PNG 사진으로 다시 시도해 주세요."); return; }
         if(ok<files.length) toast((files.length-ok)+"장은 열지 못했어요. 나머지는 불러왔습니다.");
-        if(wasEmpty) state.current=0;
+        state.current=Math.min(firstNew,state.photos.length-1);
         enterEditor();
         refreshStrip(); renderPresetThumbs(); scheduleRender();
         toast(ok+"장 불러왔어요. 프리셋을 골라보세요.");
@@ -2359,6 +2423,7 @@
     function loadSample(){
       var c=makeSample();
       addPhoto(c,c.width,c.height,"샘플 사진.jpg",Date.now());
+      state.photos[state.photos.length-1].isSample=true;
       state.current=state.photos.length-1;
       enterEditor(); refreshStrip(); renderPresetThumbs(); scheduleRender();
     }
@@ -2627,6 +2692,7 @@
       document.body.classList.remove("editing");
       $("emptyState").style.display="";
       window.scrollTo({top:0});
+      if(typeof checkResume==="function") checkResume();
     }
 
     /* ================= preview render ================= */
@@ -2808,18 +2874,22 @@
 
     /* ---- save sheet: share (사진 앱에 저장) / download / long-press ---- */
     var pendingSave=null;
-    function showSaveSheet(blob,name,meta,isImage){
+    var pendingSaveMode="new";
+    function showSaveSheet(blob,name,meta,isImage,mode){
       if(pendingSave&&pendingSave.url) URL.revokeObjectURL(pendingSave.url);
       var url=URL.createObjectURL(blob);
-      pendingSave={blob:blob,name:name,url:url};
+      pendingSave={blob:blob,name:name,url:url,mode:mode||"new"};
       $("saveTitle").textContent=isImage?"사진이 준비됐어요":"파일이 준비됐어요";
       $("saveMeta").textContent=meta||name;
       var img=$("saveImg");
       if(isImage){ img.src=url; img.style.display=""; }
       else { img.removeAttribute("src"); img.style.display="none"; }
       $("saveHelp").textContent=isImage
-        ?"아래 버튼으로 사진 앱에 저장하거나, 이미지를 길게 눌러 ‘사진에 추가’를 선택하세요."
+        ?(pendingSave.mode==="overwrite"
+          ?"먼저 보정본을 사진 앱에 저장하세요. 저장이 끝나면 아래 안내대로 원본을 지워 마무리해요."
+          :"아래 버튼으로 사진 앱에 저장하거나, 이미지를 길게 눌러 ‘사진에 추가’를 선택하세요.")
         :"아래 버튼으로 공유하거나 파일로 다운로드하세요.";
+      $("overwriteGuide").hidden=!(isImage&&pendingSave.mode==="overwrite");
       var canShare=false;
       try{
         canShare=!!(navigator.canShare&&
@@ -2836,6 +2906,16 @@
 
     function saveCurrent(){
       var photo=currentPhoto(); if(!photo) return;
+      $("choiceOverwriteBtn").style.display=photo.isSample?"none":"";
+      $("saveChoiceSheet").classList.add("on");
+    }
+    function chooseSaveMode(mode){
+      $("saveChoiceSheet").classList.remove("on");
+      pendingSaveMode=mode;
+      doSaveCurrent();
+    }
+    function doSaveCurrent(){
+      var photo=currentPhoto(); if(!photo) return;
       var format=$("formatSel").value;
       busy(true,"고해상도로 변환 중…");
       ensureBrandLogo(deriveMake(photo.exif.make,photo.exif.model),
@@ -2849,8 +2929,13 @@
       }).then(function(res){
         busy(false);
         if(!res.blob){ toast("저장에 실패했어요. PNG로 바꿔 다시 시도해 주세요."); return; }
-        showSaveSheet(res.blob,exportName(photo,format==="png"?"png":"jpg"),
-                      res.dims+" · "+(format==="png"?"PNG":"JPG"),true);
+        var ext=format==="png"?"png":"jpg";
+        var outName=pendingSaveMode==="overwrite"
+          ?(photo.name||"사진").replace(/\.[^.]+$/,"")+"."+ext
+          :exportName(photo,ext);
+        showSaveSheet(res.blob,outName,
+                      res.dims+" · "+(format==="png"?"PNG":"JPG")+
+                      (pendingSaveMode==="overwrite"?" · 덮어쓰기":""),true,pendingSaveMode);
       }).catch(function(){ busy(false); toast("저장 중 문제가 생겼어요."); });
     }
 
@@ -2928,6 +3013,196 @@
                       files.length+"장 · ZIP",false);
       }).catch(function(){ busy(false); toast("일괄 저장 중 문제가 생겼어요."); });
     }
+
+    /* ================= original revert + recent work (IndexedDB) =================
+       The web app cannot overwrite or delete the Photos-app original.
+       Instead it keeps the original file + edit state for the most
+       recent photo only, so the user can revert to the original at any
+       time, resume after reopening, and finish an "overwrite" by
+       deleting the original in the Photos app after saving the edit. */
+    function presetById(id){
+      for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].id===id) return PRESETS[i];
+      return PRESETS[1];
+    }
+    function snapshotEdit(photo){
+      return {
+        presetId:state.preset.id, presetGroup:state.presetGroup,
+        adjusted:state.adjusted, s:Object.assign({},state.s),
+        frameTheme:state.frameTheme, frameColor:state.frameColor,
+        dateStamp:state.dateStamp, format:$("formatSel").value,
+        rotation:photo.rotation||0,
+        straighten:photo.straighten||0, perspV:photo.perspV||0, perspH:photo.perspH||0,
+        exif:Object.assign({},photo.exif), exifFound:!!photo.exifFound
+      };
+    }
+    function restoreEdit(edit,photo){
+      if(!edit) return;
+      photo.rotation=edit.rotation||0;
+      photo.straighten=edit.straighten||0;
+      photo.perspV=edit.perspV||0; photo.perspH=edit.perspH||0;
+      if(edit.exif) photo.exif=Object.assign(emptyExif(),edit.exif);
+      photo.exifFound=!!edit.exifFound;
+      state.frameTheme=edit.frameTheme||"none";
+      state.frameColor=edit.frameColor||"#ffffff";
+      state.dateStamp=!!edit.dateStamp;
+      $("dateToggle").setAttribute("aria-pressed",String(state.dateStamp));
+      if(edit.format) $("formatSel").value=edit.format;
+      setPresetGroup(edit.presetGroup||"basic");
+      applyPreset(presetById(edit.presetId));
+      if(edit.s) Object.assign(state.s,edit.s);
+      state.s.straighten=photo.straighten;
+      state.s.perspV=photo.perspV; state.s.perspH=photo.perspH;
+      state.adjusted=!!edit.adjusted;
+      updateFrameUI(); syncExifInputs(); syncSliders(); updateCurPreset();
+    }
+    function revertToOriginal(){
+      var photo=currentPhoto(); if(!photo) return;
+      photo.rotation=0; photo.straighten=0; photo.perspV=0; photo.perspH=0;
+      photo.exif=Object.assign(emptyExif(),photo.originalExif||{});
+      state.frameTheme="none"; state.frameColor="#ffffff";
+      state.dateStamp=false;
+      $("dateToggle").setAttribute("aria-pressed","false");
+      state.s.straighten=0; state.s.perspV=0; state.s.perspH=0;
+      setPresetGroup(PRESETS[0].group||"basic");
+      applyPreset(PRESETS[0]);
+      state.s.straighten=0; state.s.perspV=0; state.s.perspH=0;
+      updateFrameUI(); syncExifInputs(); syncSliders(); updateCurPreset();
+      renderPresetThumbs(); scheduleRender();
+      persistRecentIfChanged(true);
+      toast("원본 상태로 복귀했어요. 편집은 모두 초기화됐고, 원본 파일은 그대로 보관 중이에요.",3600);
+    }
+    var revertArmed=false, revertTimer=null;
+    function armRevert(){
+      var btn=$("revertBtn");
+      if(!revertArmed){
+        revertArmed=true;
+        btn.classList.add("armed");
+        btn.textContent="정말 원본으로 복귀할까요? 한 번 더 누르세요";
+        toast("지금 편집이 모두 초기화돼요. 원본으로 돌아가려면 한 번 더 누르세요.",3200);
+        clearTimeout(revertTimer);
+        revertTimer=setTimeout(function(){
+          revertArmed=false; btn.classList.remove("armed");
+          btn.textContent="원본으로 복귀";
+        },4000);
+        return;
+      }
+      clearTimeout(revertTimer);
+      revertArmed=false; btn.classList.remove("armed");
+      btn.textContent="원본으로 복귀";
+      revertToOriginal();
+    }
+
+    /* ---- IndexedDB: recent 1 only (blob store + meta store) ---- */
+    var idbPromise=null;
+    function openDb(){
+      if(idbPromise) return idbPromise;
+      idbPromise=new Promise(function(resolve,reject){
+        if(!window.indexedDB){ reject(new Error("no idb")); return; }
+        var req=indexedDB.open("amsil-darkroom",1);
+        req.onupgradeneeded=function(){
+          var db=req.result;
+          if(!db.objectStoreNames.contains("blob")) db.createObjectStore("blob");
+          if(!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+        };
+        req.onsuccess=function(){ resolve(req.result); };
+        req.onerror=function(){ reject(req.error); };
+      });
+      return idbPromise;
+    }
+    function idbOp(store,mode,fn){
+      return openDb().then(function(db){
+        return new Promise(function(resolve,reject){
+          var tx=db.transaction(store,mode);
+          var req=fn(tx.objectStore(store));
+          tx.oncomplete=function(){ resolve(req?req.result:undefined); };
+          tx.onerror=function(){ reject(tx.error); };
+          tx.onabort=function(){ reject(tx.error); };
+        });
+      });
+    }
+    function idbPut(store,val){ return idbOp(store,"readwrite",function(os){ return os.put(val,"latest"); }); }
+    function idbGet(store){ return idbOp(store,"readonly",function(os){ return os.get("latest"); }); }
+    function idbClear(store){ return idbOp(store,"readwrite",function(os){ return os.clear(); }); }
+
+    var lastPersistSig="", lastBlobKey="", persistBusy=false;
+    function persistRecentIfChanged(force){
+      var photo=currentPhoto();
+      if(!photo||!photo.originalBlob||photo.isSample||persistBusy) return;
+      var blobKey=photo.id+"|"+photo.name+"|"+photo.originalBlob.size+"|"+photo.lastModified;
+      var edit=snapshotEdit(photo);
+      var sig=blobKey+"|"+JSON.stringify(edit);
+      if(sig===lastPersistSig) return;
+      persistBusy=true;
+      var meta={name:photo.name,type:photo.originalBlob.type||"image/jpeg",
+        lastModified:photo.lastModified,savedAt:Date.now(),
+        thumb:photo.thumb,edit:edit};
+      var writeMeta=function(){ return idbPut("meta",meta); };
+      var job;
+      if(blobKey===lastBlobKey) job=writeMeta();
+      else{
+        job=idbPut("blob",{blob:photo.originalBlob}).catch(function(){
+          /* older iOS could not store Blobs directly; keep the bytes */
+          return photo.originalBlob.arrayBuffer().then(function(buf){
+            return idbPut("blob",{buffer:buf,type:meta.type});
+          });
+        }).then(writeMeta);
+      }
+      job.then(function(){
+        lastPersistSig=sig; lastBlobKey=blobKey; persistBusy=false;
+      }).catch(function(){ persistBusy=false; });
+    }
+    function clearRecent(){
+      lastPersistSig=""; lastBlobKey="";
+      return Promise.all([idbClear("blob"),idbClear("meta")]).catch(function(){});
+    }
+    function checkResume(){
+      Promise.all([idbGet("meta"),idbGet("blob")]).then(function(res){
+        var meta=res[0], card=$("resumeCard");
+        if(!meta||!meta.edit||!res[1]){ card.hidden=true; return; }
+        $("resumeTitle").textContent="최근 작업 · "+(meta.name||"사진");
+        var when=new Date(meta.savedAt||Date.now()).toLocaleString("ko-KR",
+          {month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+        $("resumeMeta").textContent=when+" · "+presetById(meta.edit.presetId).name+
+          " — 이어서 편집하거나 원본으로 복귀할 수 있어요. (최근 1건만 이 기기에 보관)";
+        if(meta.thumb) $("resumeThumb").src=meta.thumb;
+        card.hidden=false;
+      }).catch(function(){ $("resumeCard").hidden=true; });
+    }
+    function loadResume(toOriginal){
+      busy(true,"최근 작업 불러오는 중…");
+      Promise.all([idbGet("meta"),idbGet("blob")]).then(function(res){
+        var meta=res[0], rec=res[1];
+        if(!meta||!rec) throw new Error("empty");
+        var blob=rec.blob||new Blob([rec.buffer],{type:rec.type||meta.type||"image/jpeg"});
+        var file;
+        try{
+          file=new File([blob],meta.name||"사진.jpg",
+            {type:blob.type||meta.type||"image/jpeg",lastModified:meta.lastModified||Date.now()});
+        }catch(err){
+          file=blob; file.name=meta.name||"사진.jpg";
+          file.lastModified=meta.lastModified||Date.now();
+        }
+        return loadFile(file).then(function(ok){
+          if(!ok) throw new Error("load failed");
+          busy(false);
+          state.current=state.photos.length-1;
+          enterEditor(); refreshStrip();
+          if(toOriginal) revertToOriginal();
+          else{
+            restoreEdit(meta.edit,currentPhoto());
+            renderPresetThumbs(); scheduleRender();
+            toast("최근 작업을 이어서 열었어요. 원본도 함께 보관 중이에요.");
+          }
+        });
+      }).catch(function(){
+        busy(false);
+        toast("최근 작업을 불러오지 못했어요. 사진을 다시 골라 주세요.");
+        checkResume();
+      });
+    }
+    document.addEventListener("keydown",function(e){
+      if(e.key==="Escape") $("saveChoiceSheet").classList.remove("on");
+    });
 
     /* ================= events ================= */
     function init(){
@@ -3070,6 +3345,29 @@
       });
       $("saveBtn").addEventListener("click",saveCurrent);
       $("saveTopBtn").addEventListener("click",saveCurrent);
+      $("choiceNewBtn").addEventListener("click",function(){ chooseSaveMode("new"); });
+      $("choiceOverwriteBtn").addEventListener("click",function(){ chooseSaveMode("overwrite"); });
+      $("choiceCancelBtn").addEventListener("click",function(){
+        $("saveChoiceSheet").classList.remove("on");
+      });
+      $("saveChoiceSheet").addEventListener("click",function(e){
+        if(e.target===this) this.classList.remove("on");
+      });
+      $("revertBtn").addEventListener("click",armRevert);
+      $("resumeBtn").addEventListener("click",function(){ loadResume(false); });
+      $("resumeOrigBtn").addEventListener("click",function(){ loadResume(true); });
+      $("resumeDeleteBtn").addEventListener("click",function(){
+        clearRecent().then(function(){
+          $("resumeCard").hidden=true;
+          toast("보관한 최근 작업을 지웠어요.");
+        });
+      });
+      checkResume();
+      setInterval(persistRecentIfChanged,1500);
+      document.addEventListener("visibilitychange",function(){
+        if(document.hidden) persistRecentIfChanged(true);
+      });
+      window.addEventListener("pagehide",function(){ persistRecentIfChanged(true); });
       $("saveAllBtn").addEventListener("click",saveAll);
       $("closeSaveBtn").addEventListener("click",closeSaveSheet);
       $("saveSheet").addEventListener("click",function(e){
@@ -3077,15 +3375,21 @@
       });
       $("downloadSaveBtn").addEventListener("click",function(){
         if(!pendingSave) return;
+        var mode=pendingSave.mode;
         downloadBlob(pendingSave.blob,pendingSave.name);
-        toast("다운로드를 시작했어요. 안 되면 이미지를 길게 눌러 저장하세요.");
+        toast(mode==="overwrite"
+          ?"보정본을 받았어요. 사진 앱에서 원본을 삭제하면 한 장만 남아요."
+          :"다운로드를 시작했어요. 안 되면 이미지를 길게 눌러 저장하세요.",mode==="overwrite"?4600:2600);
       });
       $("shareSaveBtn").addEventListener("click",function(){
         if(!pendingSave) return;
         var file=new File([pendingSave.blob],pendingSave.name,{type:pendingSave.blob.type});
         if(navigator.canShare&&navigator.canShare({files:[file]})){
+          var mode=pendingSave.mode;
           navigator.share({files:[file]}).then(function(){
-            toast("저장했어요.");
+            toast(mode==="overwrite"
+              ?"보정본을 저장했어요. 이제 사진 앱에서 원본을 삭제하면 한 장만 남아 용량이 유지돼요."
+              :"저장했어요.",mode==="overwrite"?5200:2600);
           }).catch(function(err){
             if(err&&err.name!=="AbortError")
               toast("공유가 안 됐어요. 이미지를 길게 눌러 저장해 보세요.");
