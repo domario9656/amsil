@@ -847,7 +847,16 @@
       .cam-controls{flex:0 0 auto;position:relative;z-index:5;background:#000;
         padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
       .cam-bottom{display:grid;grid-template-columns:1fr auto 1fr;
-        align-items:center;padding:10px 22px 18px}
+        align-items:center;padding:10px 22px 6px}
+      /* lens diagnostic: what enumerateDevices() actually returned
+         plus the live track's zoom capability/settings, so a
+         screenshot shows the real device labels to map against.
+         Small and dim, in the reserved controls block below the
+         shutter row — it never overlays the zoom/shutter buttons,
+         and wraps in full instead of truncating a label away. */
+      .cam-diag{margin:0;padding:2px 16px 10px;text-align:center;
+        color:#8a8a8a;font-size:11px;line-height:1.55;
+        overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
       .cam-side{display:flex;align-items:center}
       .cam-side.right{justify-content:flex-end}
       .cam-album{height:44px;min-height:44px;padding:0 6px;color:#bbb;
@@ -1162,6 +1171,7 @@
             </button>
           </div>
         </div>
+        <p class="cam-diag" id="camDiag">렌즈: 확인 중…</p>
       </div>
     </div>
     <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-label="사진 저장">
@@ -2531,6 +2541,9 @@
     var camDiscovering=false;   /* lens discovery/landing in flight */
     var camLensSwitchFailed=false;
     var camLensRejected={};     /* "deviceId|kind" that failed verify */
+    var camDiagDevices=null;    /* diagnostic line: null = not read yet,
+                                   array = videoinput labels as returned,
+                                   string = why they could not be read */
     function camSupported(){
       return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
     }
@@ -2549,6 +2562,58 @@
       for(var i=0;i<camLenses.length;i++)
         if(camLenses[i].kind===kind) return camLenses[i];
       return null;
+    }
+    /* Diagnostic line under the shutter row: every videoinput
+       label enumerateDevices() returned (verbatim, front camera
+       included) and the current track's label, zoom capability
+       (min–max) and settings (zoom / size / facingMode). Shown
+       as-is — no classification — so a screenshot from the real
+       device says exactly which lenses the browser exposes.
+       Refreshed whenever the stream or lens changes. */
+    function fmtCamDiagNum(n){
+      if(typeof n!=="number"||!isFinite(n)) return "?";
+      return String(Math.round(n*100)/100);
+    }
+    function updateCamDiag(){
+      var el=$("camDiag");
+      if(!el) return;
+      var labels;
+      if(camDiagDevices===null) labels="렌즈: 확인 중…";
+      else if(typeof camDiagDevices==="string")
+        labels="렌즈: "+camDiagDevices;
+      else if(!camDiagDevices.length)
+        labels="렌즈: (비디오 장치 없음)";
+      else labels="렌즈: "+camDiagDevices.join(" / ");
+      var t=camTrack(), track;
+      if(!t){
+        track="현재 트랙 없음";
+      }else{
+        var caps=null,settings=null;
+        try{ caps=t.getCapabilities?t.getCapabilities():null; }
+        catch(e){ caps=null; }
+        try{ settings=t.getSettings?t.getSettings():null; }
+        catch(e){ settings=null; }
+        var zoomCap=(caps&&caps.zoom)
+          ? "zoom "+fmtCamDiagNum(caps.zoom.min)+"–"+
+            fmtCamDiagNum(caps.zoom.max)+
+            (typeof caps.zoom.step==="number"
+              ? " (step "+fmtCamDiagNum(caps.zoom.step)+")" : "")
+          : "zoom capability 없음";
+        var setParts=[];
+        if(settings){
+          setParts.push(typeof settings.zoom==="number"
+            ? "zoom 설정 "+fmtCamDiagNum(settings.zoom)
+            : "zoom 설정 없음");
+          if(settings.width&&settings.height)
+            setParts.push(settings.width+"×"+settings.height);
+          if(settings.facingMode) setParts.push(settings.facingMode);
+        }else{
+          setParts.push("settings 없음");
+        }
+        track="현재: "+(t.label||"(트랙 라벨 없음)")+" · "+zoomCap+
+          " · "+setParts.join(" · ");
+      }
+      el.textContent=labels+" · "+track;
     }
     function camZoomBounds(){
       if(camMode==="lens"&&camLenses.length){
@@ -2720,6 +2785,7 @@
       v.srcObject=stream;
       $("camError").classList.remove("on");
       paintCamZoom();
+      updateCamDiag();
       var play=v.play();
       if(play&&play.catch) play.catch(function(){});
     }
@@ -2896,12 +2962,15 @@
       renderCamZoomButtons();
       if($("camVideo").videoWidth) $("camShutterBtn").disabled=false;
       applyCamZoom(Math.max(1,Math.min(3,camZoom)));
+      updateCamDiag();
     }
     /* after a rear stream starts (permission now granted), find
        the lenses and, if there are several, move onto the lens
        that serves the current zoom — normally the 1× wide */
     function discoverCamLenses(token){
       if(camLensSwitchFailed||!navigator.mediaDevices.enumerateDevices){
+        if(!navigator.mediaDevices.enumerateDevices)
+          camDiagDevices="enumerateDevices 없음";
         setDigitalZoomMode();
         return;
       }
@@ -2911,6 +2980,12 @@
       camDiscovering=true;
       $("camShutterBtn").disabled=true;
       navigator.mediaDevices.enumerateDevices().then(function(devices){
+        /* diagnostic line first, verbatim: every videoinput label
+           the browser returned, before any classification */
+        camDiagDevices=devices
+          .filter(function(d){ return d.kind==="videoinput"; })
+          .map(function(d){ return d.label||"(라벨 없음)"; });
+        updateCamDiag();
         if(token!==camToken||camFacing!=="environment"||
            !$("cameraSheet").classList.contains("on")) return;
         var lenses=classifyCamLenses(devices,camLensRejected);
@@ -2956,6 +3031,8 @@
           paintCamZoom();
         }
       }).catch(function(){
+        camDiagDevices="장치 목록을 읽지 못함";
+        updateCamDiag();
         if(token!==camToken) return;
         setDigitalZoomMode();
       });
@@ -2985,6 +3062,8 @@
       else if($("camVideo").videoWidth)
         $("camShutterBtn").disabled=false;
       applyCamZoom(finalZoom,{exact:finalExact});
+      /* same-device switch: the track's zoom setting just moved */
+      updateCamDiag();
     }
     /* A lens that will not open, or whose field of view cannot
        be verified (virtual stand-in that will not dial to its
@@ -3038,6 +3117,7 @@
         if($("camVideo").videoWidth)
           $("camShutterBtn").disabled=false;
         paintCamZoom();
+        updateCamDiag();
         toast("렌즈 전환을 쓸 수 없어 디지털 줌으로 바꿨어요.");
         return;
       }
@@ -3210,6 +3290,7 @@
       renderCamZoomButtons();
       $("cameraSheet").classList.add("on");
       document.body.style.overflow="hidden";
+      updateCamDiag();
       startCamStream();
     }
     function closeCamera(){
@@ -3913,6 +3994,7 @@
           $("camShutterBtn").disabled=false;
         setCamZoomEnabled(true);
         layoutCamGrid();
+        updateCamDiag();
       });
       /* first real frame of the new stream: drop the frozen one */
       ["loadeddata","playing"].forEach(function(ev){
