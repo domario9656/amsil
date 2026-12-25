@@ -875,6 +875,77 @@
         .resume-card img{width:68px;height:68px}
         .resume-actions .btn{height:40px;padding:0 15px}
       }
+
+      /* ----- batch develop: 일괄보정 ----- */
+      .batch{max-width:1560px;margin:0 auto;
+        padding:calc(14px + env(safe-area-inset-top,0px)) 26px 48px}
+      .batch[hidden]{display:none}
+      .batch-head{display:flex;align-items:center;gap:10px;padding:6px 0 16px;flex-wrap:wrap}
+      .batch-head h1{font-size:21px;font-weight:700;letter-spacing:-0.02em;margin:0}
+      .batch-head .batch-count{color:#8a8a8a;font-size:13px}
+      .batch-head .spacer{flex:1}
+      .batch-back{display:inline-flex;align-items:center;gap:1px;height:40px;min-height:40px;
+        padding:0 14px 0 8px;border:1px solid #383838;border-radius:999px;
+        font-size:13px;font-weight:700;color:#fff}
+      .batch-back:hover{background:#1d1d1d;border-color:#555}
+      .batch-add{height:40px;min-height:40px;padding:0 18px;border:1px solid #383838;
+        border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+      .batch-add:hover{background:#1d1d1d;border-color:#555}
+      .batch-add[disabled],.batch-back[disabled]{opacity:.4;pointer-events:none}
+      .batch-layout{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:34px;align-items:start}
+      .batch-stage{min-width:0}
+      .batch-preview-wrap{display:flex;align-items:center;justify-content:center;
+        min-height:280px;background:#050505;border:1px solid #1d1d1d;padding:14px}
+      .batch-preview-wrap canvas{display:block;max-width:100%}
+      .batch-preview-wrap canvas[hidden],.batch-preview-empty[hidden]{display:none}
+      .batch-preview-empty{color:#777;font-size:14px;line-height:1.7;text-align:center;padding:36px 12px;word-break:keep-all}
+      .batch-preview-meta{color:#8a8a8a;font-size:12.5px;line-height:1.65;margin:10px 2px 0;word-break:keep-all}
+      .batch-preview-meta b{color:#fff;font-weight:650}
+      .batch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:2px;
+        margin-top:14px;max-height:430px;overflow-y:auto;overscroll-behavior:contain;
+        scrollbar-width:thin;scrollbar-color:#333 transparent;padding-right:2px}
+      .batch-grid::-webkit-scrollbar{width:5px}
+      .batch-grid::-webkit-scrollbar-thumb{background:#333;border-radius:99px}
+      .batch-thumb{position:relative;padding:0;min-height:0;aspect-ratio:1;background:#141414;overflow:hidden}
+      .batch-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+      .batch-thumb.sel{box-shadow:inset 0 0 0 2.5px #fff}
+      .batch-thumb .x{position:absolute;top:4px;right:4px;width:24px;height:24px;min-height:24px;
+        border-radius:50%;background:rgba(0,0,0,.78);color:#fff;font-size:14px;line-height:1;
+        display:flex;align-items:center;justify-content:center;z-index:2}
+      .batch-thumb .badge{position:absolute;left:4px;bottom:4px;z-index:2;
+        background:rgba(0,0,0,.78);color:#fff;font-size:10px;font-weight:700;
+        padding:3px 7px;border-radius:999px;line-height:1.3;white-space:nowrap}
+      .batch-thumb .badge.rep{background:#fff;color:#000;left:auto;right:4px}
+      .batch-note{color:#666;font-size:12.5px;line-height:1.65;margin:12px 2px 0;word-break:keep-all}
+      .batch-panel{min-width:0;border-left:1px solid #1d1d1d;padding:0 4px 10px 26px}
+      .batch-panel h2{font-size:12px;font-weight:650;letter-spacing:.1em;color:#8a8a8a;margin:28px 0 13px}
+      .batch-panel>h2:first-child{margin-top:4px}
+      .batch-frame-row{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
+      .batch-frame-row select{margin-left:auto;height:44px;border-radius:999px;border:1px solid #333;
+        background:#141414;color:#fff;padding:0 16px;font:inherit;font-weight:650;max-width:62%}
+      .batch-panel .frame-color-row{margin-top:14px}
+      .batch-panel .toggle-row{margin-top:14px}
+      .batch-progress{margin:0 0 12px}
+      .batch-progress[hidden]{display:none}
+      .batch-progress .track{height:6px;border-radius:99px;background:#262626;overflow:hidden}
+      .batch-progress .fill{height:100%;width:0;background:#fff;border-radius:99px;transition:width .25s}
+      .batch-progress .prow{display:flex;align-items:center;gap:10px;margin-top:9px}
+      .batch-progress .ptext{color:#bbb;font-size:13px;font-weight:650}
+      .batch-progress .pcancel{margin-left:auto;height:36px;min-height:36px;padding:0 14px;
+        border:1px solid #383838;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff}
+      .batch-savebar{position:sticky;bottom:0;background:#000;
+        padding:14px 0 calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      .batch-savebar .btn{width:100%}
+      .batch-save-note{color:#666;font-size:12px;line-height:1.65;margin:10px 0 0;word-break:keep-all}
+      @media (max-width:920px){
+        .batch{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 36px}
+        .batch-layout{grid-template-columns:1fr;gap:8px}
+        .batch-preview-wrap{min-height:220px;padding:8px}
+        .batch-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));max-height:308px}
+        .batch-panel{border-left:0;padding:6px 2px 10px}
+        .batch-panel .preset-grid{margin:0 -14px;padding-left:14px;padding-right:14px}
+        .batch-panel .preset-groups{margin:0 -14px;padding-left:12px;padding-right:12px}
+      }
     </style>
   </head>
   <body>
@@ -895,7 +966,7 @@
         <div class="hero-grid">
           <h1>어둠 속에서<br/><span class="serif-i">색을 고르는</span><br/><span class="outline">시간.</span></h1>
           <div class="hero-side">
-            <p>후지·리코·라이카의 결을 <b>66가지</b>로 나눠 담았다.</p>
+            <p>후지·리코·라이카의 결을 <b>66가지</b>로 나눠 담았다.<br/>여러 장은 <b>일괄보정</b>으로 한꺼번에, 누워 있는 사진은 자동으로 세워요.</p>
             <div class="drop-actions">
               <button type="button" class="btn primary" id="chooseBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
@@ -904,6 +975,10 @@
               <button type="button" class="btn ghost" id="cameraBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 촬영하기
+              </button>
+              <button type="button" class="btn ghost" id="batchBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+                일괄보정
               </button>
             </div>
             <button type="button" class="sample-link" id="sampleBtn">사진 없이 샘플로 먼저 해보기 →</button>
@@ -1077,7 +1152,96 @@
       </div>
     </main>
 
+    <!-- ===== batch develop: 일괄보정 ===== -->
+    <main class="batch" id="batchState" hidden aria-label="일괄보정">
+      <div class="batch-head">
+        <button type="button" class="batch-back" id="batchBackBtn" aria-label="처음 화면으로 돌아가기">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>처음</span>
+        </button>
+        <h1>일괄보정</h1>
+        <span class="batch-count" id="batchCount"></span>
+        <span class="spacer"></span>
+        <button type="button" class="batch-add" id="batchAddBtn">사진 추가</button>
+      </div>
+      <div class="batch-layout">
+        <section class="batch-stage" aria-label="대표 사진과 사진 목록">
+          <div class="batch-preview-wrap" id="batchPreviewWrap">
+            <canvas id="batchPreview" width="800" height="533" hidden></canvas>
+            <div class="batch-preview-empty" id="batchPreviewEmpty">사진을 여러 장 골라오면<br/>여기에 대표 사진으로 결과가 보여요.</div>
+          </div>
+          <p class="batch-preview-meta" id="batchPreviewMeta"></p>
+          <div class="batch-grid" id="batchGrid" aria-label="일괄보정 사진 목록"></div>
+          <p class="batch-note">썸네일을 누르면 대표 사진이 바뀌어요. 누워 있던 사진은 EXIF 방향을 읽어 자동으로 세워 처리하고, 방향 정보가 없는 사진은 그대로 둬요. 한 번에 최대 50장까지예요.</p>
+        </section>
+        <aside class="batch-panel" aria-label="일괄보정 설정">
+          <h2>필름 프리셋</h2>
+          <div class="preset-groups" id="batchPresetGroups" role="group" aria-label="일괄보정 프리셋 그룹"></div>
+          <div class="preset-grid" id="batchPresetGrid"></div>
+          <div class="cur-preset" id="batchCurPreset"></div>
+
+          <h2>강도</h2>
+          <div id="batchIntensityBox"></div>
+          <h2>기본 조정</h2>
+          <div id="batchBasicBox"></div>
+          <h2>색감</h2>
+          <div id="batchColorBox"></div>
+          <h2>질감</h2>
+          <div id="batchTextureBox"></div>
+
+          <h2>프레임</h2>
+          <div class="batch-frame-row">
+            <label for="batchFrameSel">프레임 테마</label>
+            <select id="batchFrameSel">
+              <option value="none" selected>프레임 없음</option>
+              <option value="just">Just frame</option>
+              <option value="simple">Simple</option>
+              <option value="strap">Strap</option>
+              <option value="one">One line</option>
+              <option value="two">Two line</option>
+              <option value="shot-one">Shot on one line</option>
+              <option value="shot-two">Shot on two line</option>
+            </select>
+          </div>
+          <div class="frame-color-row">
+            <span>프레임 색상</span>
+            <div class="swatches" role="group" aria-label="일괄보정 프레임 색상">
+              <button type="button" class="swatch" data-batch-color="#ffffff" style="--sw:#ffffff" aria-label="화이트" aria-pressed="true"></button>
+              <button type="button" class="swatch" data-batch-color="#f3efe4" style="--sw:#f3efe4" aria-label="아이보리" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-batch-color="#17191a" style="--sw:#17191a" aria-label="블랙" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <button type="button" class="toggle" id="batchDateToggle" aria-pressed="false">
+              <span>날짜 각인</span><span class="sw" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="batch-note">프레임을 켜면 각 사진의 EXIF(카메라·촬영 정보)가 그 사진 프레임에 들어가요.</p>
+
+          <h2>저장</h2>
+          <div class="batch-frame-row">
+            <label for="batchFormatSel">저장 형식</label>
+            <select id="batchFormatSel">
+              <option value="jpeg" selected>JPG · 고화질</option>
+              <option value="png">PNG · 무손실</option>
+            </select>
+          </div>
+          <p class="batch-save-note">한 장씩 차례로 고해상도 변환해요. 끝나면 사진 앱에 한 번에 저장(공유)하거나 ZIP으로 받을 수 있어요.</p>
+          <div class="batch-savebar">
+            <div class="batch-progress" id="batchProgress" hidden>
+              <div class="track"><div class="fill" id="batchProgressFill"></div></div>
+              <div class="prow">
+                <span class="ptext" id="batchProgressText" role="status"></span>
+                <button type="button" class="pcancel" id="batchCancelBtn">취소</button>
+              </div>
+            </div>
+            <button type="button" class="btn primary" id="batchSaveBtn">전체 저장</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
     <input type="file" id="fileInput" accept="image/*" multiple hidden />
+    <input type="file" id="batchInput" accept="image/*" multiple hidden />
     <!-- native camera: full original quality (HDR/Deep Fusion/night mode),
          shutter sound accepted over preview-capture quality loss -->
     <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
@@ -1106,6 +1270,16 @@
           <span>보정본을 저장한 뒤 사진 앱에서 원본을 지우면 한 장만 남아 용량이 유지돼요.</span>
         </button>
         <button type="button" class="btn ghost" id="choiceCancelBtn">취소</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="batchSaveSheet" role="dialog" aria-modal="true" aria-label="일괄보정 저장">
+      <div class="save-card">
+        <h3 id="batchSaveTitle">사진이 준비됐어요</h3>
+        <div class="save-meta" id="batchSaveMeta"></div>
+        <p class="save-help" id="batchSaveHelp">아래 버튼으로 사진 앱에 한 번에 저장하거나, ZIP 파일로 다운로드하세요.</p>
+        <button type="button" class="btn primary" id="batchShareBtn">사진 앱에 저장 · 공유</button>
+        <button type="button" class="btn ghost" id="batchZipBtn">ZIP으로 다운로드</button>
+        <button type="button" class="btn ghost" id="batchSaveCloseBtn">닫기</button>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -2244,7 +2418,7 @@
 
     /* ================= EXIF (JPEG APP1 / PNG eXIf, parsed on-device) ================= */
     function emptyExif(){
-      return {make:"",model:"",lens:"",iso:"",focal:"",aperture:"",shutter:"",datetime:"",username:""};
+      return {make:"",model:"",lens:"",iso:"",focal:"",aperture:"",shutter:"",datetime:"",username:"",orientation:1};
     }
     function cleanMake(make){
       var m=(make||"").trim();
@@ -2335,7 +2509,7 @@
           }
         }
         var raw={};
-        readIFD(u32(4),{0x010F:"make",0x0110:"model",0x0132:"datetime"},raw);
+        readIFD(u32(4),{0x010F:"make",0x0110:"model",0x0112:"orientation",0x0132:"datetime"},raw);
         if(raw.__exif) readIFD(raw.__exif,{
           0x829A:"shutter",0x829D:"aperture",0x8827:"iso",
           0x9003:"datetimeOriginal",0x920A:"focal",0xA405:"focal35",0xA434:"lens"
@@ -2354,9 +2528,146 @@
         }
         var dt=String(raw.datetimeOriginal||raw.datetime||"").trim();
         if(dt) e.datetime=dt.replace(/^(\d{4}):(\d{2}):(\d{2})/,"$1/$2/$3");
-        var any=Object.keys(e).some(function(k){return e[k];});
-        return any?e:null;
+        var ori=Array.isArray(raw.orientation)?raw.orientation[0]:raw.orientation;
+        e.orientation=(ori>=1&&ori<=8)?Math.round(ori):1;
+        var any=Object.keys(e).some(function(k){return k!=="orientation"&&e[k];});
+        return (any||e.orientation!==1)?e:null;
       }catch(err){ return null; }
+    }
+
+    /* ============ EXIF orientation: stand lying photos upright ============
+       Browsers disagree on whether createImageBitmap/<img> already
+       applied EXIF Orientation (and mirrored orientations 2/4/5/7 are
+       the first to be dropped), so do not guess: when Orientation is
+       not 1, decode a copy with the EXIF segment stripped — that is
+       guaranteed raw pixels — and apply the orientation transform
+       ourselves. No EXIF / Orientation 1 / HEIC·WebP (not parsed here)
+       decode as-is with from-image, which is already upright. */
+    function parseImageSize(buffer){
+      try{
+        var v=new DataView(buffer);
+        if(v.byteLength>=24&&v.getUint32(0)===0x89504E47) /* PNG IHDR */
+          return {w:v.getUint32(16),h:v.getUint32(20)};
+        if(v.byteLength>=4&&v.getUint16(0)===0xFFD8){ /* JPEG SOF */
+          var off=2;
+          while(off+9<=v.byteLength){
+            if(v.getUint8(off)!==0xFF) break;
+            var marker=v.getUint8(off+1);
+            if(marker===0xDA||marker===0xD9) break;
+            var len=v.getUint16(off+2);
+            if(len<2) break;
+            if(marker>=0xC0&&marker<=0xCF&&marker!==0xC4&&marker!==0xC8&&marker!==0xCC)
+              return {w:v.getUint16(off+7),h:v.getUint16(off+5)};
+            off+=2+len;
+          }
+        }
+      }catch(err){}
+      return null;
+    }
+    function stripExifBlob(buffer,type){
+      try{
+        var v=new DataView(buffer), parts=[], removed=false, off, len, marker;
+        if(v.byteLength>=4&&v.getUint16(0)===0xFFD8){ /* JPEG APP1 Exif */
+          parts.push(buffer.slice(0,2)); off=2;
+          while(off+4<=v.byteLength){
+            if(v.getUint8(off)!==0xFF) break;
+            marker=v.getUint8(off+1);
+            if(marker===0xDA||marker===0xD9){ parts.push(buffer.slice(off)); off=v.byteLength; break; }
+            len=v.getUint16(off+2);
+            if(len<2||off+2+len>v.byteLength) break;
+            if(marker===0xE1&&off+10<=v.byteLength&&
+               v.getUint32(off+4)===0x45786966&&v.getUint16(off+8)===0) removed=true;
+            else parts.push(buffer.slice(off,off+2+len));
+            off+=2+len;
+          }
+          if(off<v.byteLength) parts.push(buffer.slice(off));
+          return removed?new Blob(parts,{type:"image/jpeg"}):null;
+        }
+        if(v.byteLength>=8&&v.getUint32(0)===0x89504E47){ /* PNG eXIf */
+          parts.push(buffer.slice(0,8)); off=8;
+          while(off+12<=v.byteLength){
+            len=v.getUint32(off);
+            var chunk=String.fromCharCode(v.getUint8(off+4),v.getUint8(off+5),
+                                           v.getUint8(off+6),v.getUint8(off+7));
+            if(off+12+len>v.byteLength) break;
+            if(chunk==="eXIf") removed=true;
+            else parts.push(buffer.slice(off,off+12+len));
+            off+=12+len;
+          }
+          if(off<v.byteLength) parts.push(buffer.slice(off));
+          return removed?new Blob(parts,{type:"image/png"}):null;
+        }
+      }catch(err){}
+      return null;
+    }
+    function decodeDrawable(blob,fromImage){
+      function viaImg(){
+        return new Promise(function(resolve,reject){
+          var url=URL.createObjectURL(blob), img=new Image();
+          img.onload=function(){
+            resolve({src:img,w:img.naturalWidth,h:img.naturalHeight,url:url});
+          };
+          img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error("decode")); };
+          img.src=url;
+        });
+      }
+      if(window.createImageBitmap){
+        return createImageBitmap(blob,{imageOrientation:fromImage?"from-image":"none"})
+          .then(function(bmp){ return {src:bmp,w:bmp.width,h:bmp.height}; })
+          .catch(viaImg);
+      }
+      return viaImg();
+    }
+    function disposeDecoded(d){
+      if(!d) return;
+      try{ if(d.src&&d.src.close) d.src.close(); }catch(err){}
+      try{ if(d.src&&d.src.tagName==="CANVAS") d.src.width=d.src.height=0; }catch(err){}
+      if(d.url) URL.revokeObjectURL(d.url);
+    }
+    function orientCanvas(raw,orientation,maxDim){
+      var swap=orientation>=5;
+      var ow0=swap?raw.h:raw.w, oh0=swap?raw.w:raw.h;
+      var s=maxDim?Math.min(1,maxDim/Math.max(ow0,oh0)):1;
+      var W=ow0*s, H=oh0*s;
+      var c=document.createElement("canvas");
+      c.width=Math.max(2,Math.round(W)); c.height=Math.max(2,Math.round(H));
+      var ctx=c.getContext("2d");
+      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+      var m={
+        2:[-s,0,0,s,W,0], 3:[-s,0,0,-s,W,H], 4:[s,0,0,-s,0,H],
+        5:[0,s,s,0,0,0], 6:[0,s,-s,0,W,0], 7:[0,-s,-s,0,W,H], 8:[0,-s,s,0,0,H]
+      }[orientation]||[s,0,0,s,0,0];
+      ctx.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]);
+      ctx.drawImage(raw.src,0,0);
+      return c;
+    }
+    /* Decode `file` upright, long edge capped at maxDim (0 = full size).
+       Returns {src,w,h}; caller owns src and should disposeDecoded()
+       it when it is only temporary. */
+    function decodeOriented(file,orientation,maxDim,buffer){
+      orientation=(orientation>=1&&orientation<=8)?orientation:1;
+      if(orientation!==1&&buffer){
+        var stripped=stripExifBlob(buffer,file.type);
+        if(stripped) return decodeDrawable(stripped,false).then(function(raw){
+          var c=orientCanvas(raw,orientation,maxDim);
+          disposeDecoded(raw);
+          return {src:c,w:c.width,h:c.height};
+        });
+      }
+      return decodeDrawable(file,true).then(function(d){
+        if(maxDim&&Math.max(d.w,d.h)>maxDim){
+          var s=maxDim/Math.max(d.w,d.h);
+          var c=document.createElement("canvas");
+          c.width=Math.max(2,Math.round(d.w*s));
+          c.height=Math.max(2,Math.round(d.h*s));
+          var ctx=c.getContext("2d");
+          ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+          ctx.drawImage(d.src,0,0,c.width,c.height);
+          disposeDecoded(d);
+          return {src:c,w:c.width,h:c.height};
+        }
+        return d;
+      });
     }
 
     /* ================= loading photos ================= */
@@ -2379,24 +2690,17 @@
     function loadFile(file){
       return new Promise(function(resolve){
         if(!file.type || file.type.indexOf("image/")!==0){ resolve(false); return; }
-        var exifPromise=(file.arrayBuffer?file.arrayBuffer():Promise.reject())
-          .then(parseExif).catch(function(){ return null; });
-        var done=function(src,w,h){
-          exifPromise.then(function(exif){
-            addPhoto(src,w,h,file.name,file.lastModified,exif,file); resolve(true);
-          });
-        };
-        if(window.createImageBitmap){
-          createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bmp){
-            done(bmp,bmp.width,bmp.height);
-          }).catch(function(){ loadViaImg(); });
-        } else loadViaImg();
-        function loadViaImg(){
-          var url=URL.createObjectURL(file), img=new Image();
-          img.onload=function(){ done(img,img.naturalWidth,img.naturalHeight); };
-          img.onerror=function(){ URL.revokeObjectURL(url); resolve(false); };
-          img.src=url;
-        }
+        (file.arrayBuffer?file.arrayBuffer():Promise.reject())
+          .catch(function(){ return null; })
+          .then(function(buffer){
+            var exif=buffer?parseExif(buffer):null;
+            return decodeOriented(file,exif?exif.orientation:1,0,buffer)
+              .then(function(d){
+                addPhoto(d.src,d.w,d.h,file.name,file.lastModified,exif,file);
+                resolve(true);
+              });
+          })
+          .catch(function(){ resolve(false); });
       });
     }
     function handleFiles(fileList){
@@ -2429,6 +2733,7 @@
     }
 
     function enterEditor(){
+      $("batchState").hidden=true;
       $("emptyState").style.display="none";
       $("editor").classList.add("on");
       document.body.classList.add("editing");
@@ -2607,7 +2912,7 @@
         btn.classList.toggle("sel",on);
         btn.setAttribute("aria-checked",String(on));
       });
-      document.querySelectorAll(".swatch").forEach(function(btn){
+      document.querySelectorAll(".swatch[data-color]").forEach(function(btn){
         btn.setAttribute("aria-pressed",String(btn.dataset.color===state.frameColor));
       });
       var showExif=state.frameTheme!=="none"&&state.frameTheme!=="just";
@@ -2688,6 +2993,7 @@
     function restart(){
       state.photos=[]; state.current=0; state.wipe=0; state.compareAll=false;
       $("compareBtn").setAttribute("aria-pressed","false");
+      $("batchState").hidden=true;
       $("editor").classList.remove("on");
       document.body.classList.remove("editing");
       $("emptyState").style.display="";
@@ -2818,7 +3124,9 @@
         rat(0x829D,num(e.aperture)*10,10),
         iso>0?{tag:0x8827,type:3,count:1,data:le(iso,2)}:null,
         str(0x9003,dt), rat(0x920A,num(e.focal)*10,10), str(0xA434,e.lens) ].filter(Boolean);
-      var main=[str(0x010F,e.make),str(0x0110,e.model),str(0x0132,dt)].filter(Boolean);
+      /* pixels are already stood upright, so pin Orientation to 1 */
+      var main=[str(0x010F,e.make),str(0x0110,e.model),
+                {tag:0x0112,type:3,count:1,data:le(1,2)},str(0x0132,dt)].filter(Boolean);
       if(!main.length&&!sub.length) return null;
       var ptr={tag:0x8769,type:4,count:1,data:[0,0,0,0]}; main.push(ptr);
       function ifd(list,start){
@@ -3204,6 +3512,624 @@
       if(e.key==="Escape") $("saveChoiceSheet").classList.remove("on");
     });
 
+    /* ================= batch develop: 일괄보정 =================
+       Many photos, one preset + one set of adjustments + one frame
+       choice applied to all. Items keep only the File, a small
+       thumbnail and EXIF/orientation; full-size pixels are decoded
+       one photo at a time (representative preview, then export)
+       and released right after, so a large batch does not hold
+       every photo in memory at once. */
+    var BATCH_MAX=50;
+    var batch={
+      items:[], current:0, preset:PRESETS[1], presetGroup:"basic", adjusted:false,
+      s:{intensity:100}, frameTheme:"none", frameColor:"#ffffff", dateStamp:false,
+      processing:false, cancel:false, results:null, resultsSig:null, failed:0,
+      previewDecoded:null, previewId:null, thumbBase:null, thumbBaseId:null, logoKey:""
+    };
+    Object.assign(batch.s,PRESETS[1].v);
+    var batchSliderEls={}, batchPresetBtns={}, batchGroupChips={};
+
+    function escapeHtml(t){
+      return String(t||"").replace(/[&<>"']/g,function(c){
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+      });
+    }
+    /* composeFrame/renderPhoto read the frame choice from `state`;
+       swap in the batch choice for the duration of one render. */
+    function withBatchFrame(fn){
+      var keep={frameTheme:state.frameTheme,frameColor:state.frameColor,
+                dateStamp:state.dateStamp};
+      state.frameTheme=batch.frameTheme;
+      state.frameColor=batch.frameColor;
+      state.dateStamp=batch.dateStamp;
+      try{ return fn(); }
+      finally{
+        state.frameTheme=keep.frameTheme;
+        state.frameColor=keep.frameColor;
+        state.dateStamp=keep.dateStamp;
+      }
+    }
+    function batchPhotoLike(item,src,w,h){
+      return {src:src,w:w,h:h,name:item.name,lastModified:item.lastModified,
+              rotation:0,straighten:0,perspV:0,perspH:0,exif:item.exif};
+    }
+    function batchExportName(item,ext){
+      var base=(item.name||"사진").replace(/\.[^.]+$/,"");
+      return base+"_"+batch.preset.name.replace(/[\s\/\\:*?"<>|()+]+/g,"")+"."+ext;
+    }
+    function batchSig(){
+      return JSON.stringify([batch.preset.id,batch.s,batch.frameTheme,
+        batch.frameColor,batch.dateStamp,$("batchFormatSel").value,
+        batch.items.map(function(it){ return it.id+"|"+it.name+"|"+it.file.size; })]);
+    }
+    function batchRotatedCount(){
+      return batch.items.filter(function(it){ return it.orientation!==1; }).length;
+    }
+    function updateBatchHead(){
+      var n=batch.items.length, r=batchRotatedCount();
+      $("batchCount").textContent=n
+        ? n+"장"+(r?" · "+r+"장 자동 회전":"") : "";
+      if(!batch.processing)
+        $("batchSaveBtn").textContent=n?"전체 "+n+"장 저장":"사진 고르기";
+    }
+
+    function openBatch(){
+      $("emptyState").style.display="none";
+      $("editor").classList.remove("on");
+      document.body.classList.remove("editing");
+      $("batchState").hidden=false;
+      window.scrollTo({top:0});
+      renderBatchGrid(); updateBatchHead();
+      renderBatchPresetThumbs(); scheduleBatchPreview();
+    }
+    function closeBatch(){
+      if(batch.processing) return;
+      $("batchState").hidden=true;
+      $("emptyState").style.display="";
+      window.scrollTo({top:0});
+      checkResume();
+    }
+
+    function thumbDataUrl(src,w,h){
+      var s=Math.min(1,360/Math.max(w,h));
+      var c=document.createElement("canvas");
+      c.width=Math.max(2,Math.round(w*s)); c.height=Math.max(2,Math.round(h*s));
+      var ctx=c.getContext("2d");
+      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+      ctx.drawImage(src,0,0,c.width,c.height);
+      var url=c.toDataURL("image/jpeg",0.8);
+      c.width=c.height=0;
+      return url;
+    }
+    async function loadBatchItem(file){
+      var buffer=file.arrayBuffer
+        ? await file.arrayBuffer().catch(function(){ return null; }) : null;
+      var exif=buffer?parseExif(buffer):null;
+      var orientation=exif?exif.orientation:1;
+      var rawSize=buffer?parseImageSize(buffer):null;
+      var w,h,thumb,d;
+      if(rawSize&&rawSize.w&&rawSize.h){
+        /* full oriented size from the header; decode only a thumbnail */
+        w=orientation>=5?rawSize.h:rawSize.w;
+        h=orientation>=5?rawSize.w:rawSize.h;
+        d=await decodeOriented(file,orientation,360,buffer);
+        thumb=thumbDataUrl(d.src,d.w,d.h);
+        disposeDecoded(d);
+      }else{
+        /* HEIC/WebP etc.: decode once to learn the upright size */
+        d=await decodeOriented(file,orientation,0,buffer);
+        w=d.w; h=d.h;
+        thumb=thumbDataUrl(d.src,d.w,d.h);
+        disposeDecoded(d);
+      }
+      return {id:++uid,file:file,name:file.name||"사진",
+              lastModified:file.lastModified||Date.now(),
+              exif:Object.assign(emptyExif(),exif||{}),exifFound:!!exif,
+              orientation:orientation,w:w,h:h,thumb:thumb};
+    }
+    function addBatchFiles(fileList){
+      var all=Array.prototype.slice.call(fileList||[]);
+      var files=all.filter(function(f){
+        return (f.type&&f.type.indexOf("image/")===0)||
+               /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name||"");
+      });
+      if(!files.length){
+        if(all.length) toast("이미지 파일만 골라주세요.");
+        return;
+      }
+      var room=BATCH_MAX-batch.items.length;
+      if(room<=0){
+        toast("한 번에 최대 "+BATCH_MAX+"장까지예요. 저장한 뒤 나눠서 처리해 주세요.",3800);
+        return;
+      }
+      var dropped=0;
+      if(files.length>room){ dropped=files.length-room; files=files.slice(0,room); }
+      openBatch();
+      busy(true,"사진 불러오는 중…");
+      var firstNew=batch.items.length, loaded=0, failed=0, rotated=0;
+      (async function(){
+        for(var i=0;i<files.length;i++){
+          busy(true,(i+1)+" / "+files.length+"장 불러오는 중…");
+          await nextFrame();
+          try{
+            var item=await loadBatchItem(files[i]);
+            batch.items.push(item); loaded++;
+            if(item.orientation!==1) rotated++;
+          }catch(err){ failed++; }
+        }
+        busy(false);
+        batch.results=null; batch.resultsSig=null;
+        if(loaded){
+          batch.current=Math.min(firstNew,batch.items.length-1);
+          batch.previewId=null; batch.thumbBaseId=null;
+        }
+        renderBatchGrid(); updateBatchHead();
+        renderBatchPresetThumbs(); scheduleBatchPreview();
+        if(dropped)
+          toast("한 번에 최대 "+BATCH_MAX+"장까지라 "+dropped+"장은 제외했어요. 나눠서 처리해 주세요.",4200);
+        else if(failed)
+          toast(failed+"장은 열지 못했어요. 나머지 "+loaded+"장으로 진행해요.",3600);
+        else if(loaded)
+          toast(loaded+"장 불러왔어요."+(rotated?" 누워 있던 "+rotated+"장은 자동으로 세웠어요.":""),3400);
+      })();
+    }
+
+    function renderBatchGrid(){
+      var grid=$("batchGrid"); grid.innerHTML="";
+      batch.items.forEach(function(item,idx){
+        var btn=document.createElement("button");
+        btn.type="button";
+        btn.className="batch-thumb"+(idx===batch.current?" sel":"");
+        btn.setAttribute("aria-label",(idx+1)+"번째 사진: "+item.name+
+          (item.orientation!==1?" · 자동 회전됨":"")+
+          (idx===batch.current?" · 대표 사진":""));
+        var img=document.createElement("img"); img.src=item.thumb; img.alt="";
+        btn.appendChild(img);
+        if(item.orientation!==1){
+          var badge=document.createElement("span");
+          badge.className="badge"; badge.textContent="↻ 자동 회전";
+          btn.appendChild(badge);
+        }
+        if(idx===batch.current){
+          var rep=document.createElement("span");
+          rep.className="badge rep"; rep.textContent="대표";
+          btn.appendChild(rep);
+        }
+        var x=document.createElement("span");
+        x.className="x"; x.textContent="×"; x.title="이 사진 빼기";
+        x.addEventListener("click",function(ev){
+          ev.stopPropagation(); removeBatchItem(idx);
+        });
+        btn.appendChild(x);
+        btn.addEventListener("click",function(){ selectBatchItem(idx); });
+        grid.appendChild(btn);
+      });
+    }
+    function selectBatchItem(idx){
+      if(idx===batch.current||batch.processing) return;
+      batch.current=idx;
+      renderBatchGrid();
+      renderBatchPresetThumbs();
+      scheduleBatchPreview();
+    }
+    function removeBatchItem(idx){
+      if(batch.processing) return;
+      batch.items.splice(idx,1);
+      batch.results=null; batch.resultsSig=null;
+      if(batch.current>=batch.items.length)
+        batch.current=Math.max(0,batch.items.length-1);
+      batch.previewId=null; batch.thumbBaseId=null;
+      renderBatchGrid(); updateBatchHead();
+      renderBatchPresetThumbs(); scheduleBatchPreview();
+    }
+
+    /* ----- batch controls: same sliders / presets as the editor ----- */
+    function syncBatchSliders(){
+      Object.keys(batchSliderEls).forEach(function(key){
+        var e=batchSliderEls[key];
+        e.input.value=batch.s[key];
+        e.out.textContent=e.cfg.fmt(batch.s[key]);
+        var min=parseFloat(e.input.min), max=parseFloat(e.input.max);
+        var pct=max>min?(batch.s[key]-min)/(max-min)*100:50;
+        e.input.style.setProperty("--p",pct+"%");
+        e.input.style.setProperty("--c",(min<0?50:0)+"%");
+      });
+    }
+    function updateBatchCurPreset(){
+      $("batchCurPreset").innerHTML=groupLabel(batch.preset.group||"basic")+
+        " · <b>"+escapeHtml(batch.preset.name)+"</b>"+
+        (batch.adjusted?" · 직접 조정됨":"")+" · 전체 적용";
+    }
+    function centerBatchPreset(){
+      var g=$("batchPresetGrid"), e=batchPresetBtns[batch.preset.id];
+      if(!g||!e||g.scrollWidth<=g.clientWidth) return;
+      g.scrollLeft=e.btn.offsetLeft-g.offsetLeft-g.clientWidth/2+e.btn.clientWidth/2;
+    }
+    function applyBatchPreset(p){
+      batch.preset=p; batch.adjusted=false;
+      Object.assign(batch.s,p.v);
+      batch.s.intensity=100;
+      Object.keys(batchPresetBtns).forEach(function(id){
+        batchPresetBtns[id].btn.classList.toggle("sel",id===p.id);
+      });
+      centerBatchPreset();
+      syncBatchSliders(); updateBatchCurPreset(); scheduleBatchPreview();
+    }
+    function setBatchGroup(g){
+      batch.presetGroup=g;
+      Object.keys(batchGroupChips).forEach(function(id){
+        batchGroupChips[id].setAttribute("aria-pressed",String(id===g));
+      });
+      Object.keys(batchPresetBtns).forEach(function(id){
+        var e=batchPresetBtns[id];
+        e.btn.style.display=inGroup(e.preset,g)?"":"none";
+      });
+      renderBatchPresetThumbs();
+      if(inGroup(batch.preset,g)) centerBatchPreset();
+      else $("batchPresetGrid").scrollLeft=0;
+    }
+    function batchThumbBase(item,cb){
+      if(batch.thumbBaseId===item.id&&batch.thumbBase){ cb(batch.thumbBase); return; }
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement("canvas"); c.width=160; c.height=160;
+        var ctx=c.getContext("2d");
+        var scale=Math.max(160/img.width,160/img.height);
+        ctx.drawImage(img,(160-img.width*scale)/2,(160-img.height*scale)/2,
+                      img.width*scale,img.height*scale);
+        batch.thumbBase=c; batch.thumbBaseId=item.id;
+        cb(c);
+      };
+      img.src=item.thumb;
+    }
+    function paintBatchPresetThumbs(base){
+      PRESETS.forEach(function(p){
+        if(!inGroup(p,batch.presetGroup)) return;
+        var s=Object.assign({},p.v,{intensity:100});
+        var crop=document.createElement("canvas");
+        crop.width=160; crop.height=160;
+        var cctx=crop.getContext("2d");
+        cctx.drawImage(base,0,0);
+        var id=cctx.getImageData(0,0,160,160);
+        processPixels(id,s,p);
+        cctx.putImageData(id,0,0);
+        addSoftness(crop,p.soft||0);
+        addClarity(crop,p.clarity||0);
+        addHalation(crop,s.halation);
+        batchPresetBtns[p.id].canvas.getContext("2d").drawImage(crop,0,0);
+        crop.width=crop.height=0;
+      });
+    }
+    function renderBatchPresetThumbs(){
+      var item=batch.items[batch.current];
+      if(!item){
+        /* before any photo is picked, preview the films on the sample */
+        if(!batch.sampleBase){
+          var sample=makeSample();
+          var c=document.createElement("canvas"); c.width=160; c.height=160;
+          var scale=Math.max(160/sample.width,160/sample.height);
+          c.getContext("2d").drawImage(sample,
+            (160-sample.width*scale)/2,(160-sample.height*scale)/2,
+            sample.width*scale,sample.height*scale);
+          sample.width=sample.height=0;
+          batch.sampleBase=c;
+        }
+        paintBatchPresetThumbs(batch.sampleBase);
+        return;
+      }
+      batchThumbBase(item,function(base){
+        if(!batch.items[batch.current]||batch.items[batch.current].id!==item.id) return;
+        paintBatchPresetThumbs(base);
+      });
+    }
+
+    /* ----- representative preview ----- */
+    var batchPreviewQueued=false, batchPreviewToken=0;
+    function scheduleBatchPreview(){
+      if(batchPreviewQueued) return;
+      batchPreviewQueued=true;
+      requestAnimationFrame(function(){
+        batchPreviewQueued=false; renderBatchPreview();
+      });
+    }
+    function renderBatchPreview(){
+      var item=batch.items[batch.current];
+      var cv=$("batchPreview"), empty=$("batchPreviewEmpty"), meta=$("batchPreviewMeta");
+      if(!item){
+        cv.hidden=true; empty.hidden=false; meta.textContent="";
+        return;
+      }
+      if(batch.previewId!==item.id||!batch.previewDecoded){
+        var token=++batchPreviewToken;
+        meta.textContent="대표 사진 불러오는 중…";
+        (item.file.arrayBuffer
+          ? item.file.arrayBuffer().catch(function(){ return null; })
+          : Promise.resolve(null)
+        ).then(function(buffer){
+          return decodeOriented(item.file,item.orientation,1150,buffer);
+        }).then(function(d){
+          if(token!==batchPreviewToken){ disposeDecoded(d); return; }
+          disposeDecoded(batch.previewDecoded);
+          batch.previewDecoded=d; batch.previewId=item.id;
+          drawBatchPreview();
+        }).catch(function(){
+          if(token===batchPreviewToken)
+            meta.textContent="대표 사진을 열지 못했어요. 다른 썸네일을 눌러보세요.";
+        });
+        return;
+      }
+      drawBatchPreview();
+    }
+    function drawBatchPreview(){
+      var item=batch.items[batch.current], d=batch.previewDecoded;
+      if(!item||!d) return;
+      var photo=batchPhotoLike(item,d.src,d.w,d.h);
+      var out=withBatchFrame(function(){
+        return renderPhoto(photo,1150,batch.s,batch.preset,false,true);
+      });
+      var cv=$("batchPreview");
+      cv.width=out.result.width; cv.height=out.result.height;
+      cv.getContext("2d").drawImage(out.result,0,0);
+      out.result.width=out.result.height=0;
+      cv.hidden=false; $("batchPreviewEmpty").hidden=true;
+      fitBatchPreview();
+      $("batchPreviewMeta").innerHTML="대표 사진 <b>"+escapeHtml(item.name)+"</b> · "+
+        item.w.toLocaleString()+" × "+item.h.toLocaleString()+"px"+
+        (item.orientation!==1
+          ? " · 누워 있던 사진이라 자동으로 세웠어요 (EXIF 방향 "+item.orientation+")"
+          : " · 방향 정보 그대로")+
+        "<br/>이 프리셋·조정·프레임이 "+batch.items.length+"장 전체에 똑같이 적용돼요.";
+      var lk=(item.exif.make||"")+"|"+batch.frameColor;
+      if(batch.frameTheme!=="none"&&batch.logoKey!==lk){
+        batch.logoKey=lk;
+        ensureBrandLogo(deriveMake(item.exif.make,item.exif.model),
+                        batch.frameColor==="#17191a")
+          .then(function(){ if(batch.logoKey===lk) scheduleBatchPreview(); });
+      }
+    }
+    function fitBatchPreview(){
+      var cv=$("batchPreview"); if(cv.hidden||!cv.width) return;
+      var wrap=$("batchPreviewWrap");
+      var cs=getComputedStyle(wrap);
+      var availW=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+      var mobile=window.matchMedia("(max-width:920px)").matches;
+      var maxH=window.innerHeight*(mobile?0.44:0.62);
+      var scale=Math.min(availW/cv.width,maxH/cv.height,1);
+      cv.style.width=Math.max(1,Math.round(cv.width*scale))+"px";
+      cv.style.height=Math.max(1,Math.round(cv.height*scale))+"px";
+    }
+
+    /* ----- batch export: sequential, progress, share first / ZIP ----- */
+    function updateBatchProgress(done,total,label){
+      $("batchProgressFill").style.width=(total?done/total*100:0)+"%";
+      $("batchProgressText").textContent=label;
+    }
+    function setBatchProcessingUI(on){
+      $("batchProgress").hidden=!on;
+      $("batchSaveBtn").disabled=on;
+      $("batchSaveBtn").textContent=on?"처리 중…":"";
+      $("batchAddBtn").disabled=on;
+      $("batchBackBtn").disabled=on;
+      var cancel=$("batchCancelBtn");
+      cancel.disabled=false; cancel.textContent="취소";
+      if(!on) updateBatchHead();
+    }
+    async function batchSaveAll(){
+      if(batch.processing) return;
+      if(!batch.items.length){ $("batchInput").click(); return; }
+      var sig=batchSig();
+      if(batch.results&&batch.resultsSig===sig){ showBatchSaveSheet(); return; }
+      batch.processing=true; batch.cancel=false;
+      setBatchProcessingUI(true);
+      var format=$("batchFormatSel").value, ext=format==="png"?"png":"jpg";
+      var results=[], used={}, failed=0, total=batch.items.length;
+      for(var i=0;i<total;i++){
+        if(batch.cancel) break;
+        var item=batch.items[i];
+        updateBatchProgress(i,total,(i+1)+" / "+total+"장 처리 중… "+item.name);
+        await nextFrame();
+        try{
+          await ensureBrandLogo(deriveMake(item.exif.make,item.exif.model),
+                                batch.frameColor==="#17191a");
+          var buffer=item.file.arrayBuffer
+            ? await item.file.arrayBuffer().catch(function(){ return null; }) : null;
+          var dimsLike=batchPhotoLike(item,null,item.w,item.h);
+          var maxDim=withBatchFrame(function(){ return exportMaxDim(dimsLike); });
+          var d=await decodeOriented(item.file,item.orientation,maxDim,buffer);
+          buffer=null;
+          var photo=batchPhotoLike(item,d.src,d.w,d.h);
+          var out=withBatchFrame(function(){
+            return renderPhoto(photo,maxDim,batch.s,batch.preset,false);
+          });
+          var blob=await exportBlob(out.result,format,photo);
+          out.result.width=out.result.height=0;
+          disposeDecoded(d);
+          if(!blob) throw new Error("export failed");
+          var name=batchExportName(item,ext);
+          if(used[name]) name=name.replace(/(\.[^.]+)$/,"_"+(i+1)+"$1");
+          used[name]=true;
+          results.push(new File([blob],name,
+            {type:blob.type||(format==="png"?"image/png":"image/jpeg")}));
+        }catch(err){ failed++; }
+        updateBatchProgress(i+1,total,(i+1)+" / "+total+"장 처리했어요");
+      }
+      batch.processing=false;
+      setBatchProcessingUI(false);
+      if(batch.cancel&&!results.length){
+        toast("일괄 처리를 취소했어요.");
+        return;
+      }
+      if(!results.length){
+        toast("저장에 실패했어요. 장수를 줄여 다시 시도해 주세요.",3600);
+        return;
+      }
+      batch.results=results;
+      batch.resultsSig=batch.cancel?null:sig;
+      batch.failed=failed;
+      if(batch.cancel)
+        toast("취소해서 "+results.length+"장까지만 준비했어요.",3600);
+      showBatchSaveSheet();
+    }
+    function showBatchSaveSheet(){
+      var n=batch.results?batch.results.length:0;
+      $("batchSaveTitle").textContent=n+"장 준비됐어요";
+      $("batchSaveMeta").textContent=batch.preset.name+" · "+
+        ($("batchFormatSel").value==="png"?"PNG":"JPG")+
+        (batch.failed?" · "+batch.failed+"장 실패":"");
+      var canShare=false;
+      try{
+        canShare=!!(navigator.canShare&&batch.results&&
+                    navigator.canShare({files:batch.results}));
+      }catch(err){ canShare=false; }
+      $("batchShareBtn").style.display=canShare?"":"none";
+      $("batchShareBtn").className="btn primary";
+      $("batchZipBtn").className=canShare?"btn ghost":"btn primary";
+      $("batchSaveHelp").textContent=canShare
+        ? "사진 앱에 한 번에 저장하려면 공유를 누르고 ‘이미지 저장’을 고르세요. ZIP으로도 받을 수 있어요."
+        : "이 브라우저에서는 여러 장 공유 저장이 안 돼요. ZIP으로 다운로드하세요.";
+      $("batchSaveSheet").classList.add("on");
+    }
+    function initBatch(){
+      /* sliders: reuse the editor's adjustment definitions */
+      [["batchIntensityBox","intensityBox"],["batchBasicBox","basicBox"],
+       ["batchColorBox","colorBox"],["batchTextureBox","textureBox"]
+      ].forEach(function(pair){
+        var box=$(pair[0]);
+        SLIDERS[pair[1]].forEach(function(cfg){
+          var row=document.createElement("div"); row.className="slider-row";
+          var lab=document.createElement("label");
+          lab.textContent=cfg.label; lab.htmlFor="bsl-"+cfg.key;
+          lab.title="두 번 누르면 기본값으로 돌아가요";
+          var input=document.createElement("input");
+          input.type="range"; input.id="bsl-"+cfg.key;
+          input.min=cfg.min; input.max=cfg.max; input.step=cfg.step;
+          input.setAttribute("aria-label","일괄보정 "+cfg.label);
+          var out=document.createElement("output");
+          row.appendChild(lab); row.appendChild(input); row.appendChild(out);
+          box.appendChild(row);
+          batchSliderEls[cfg.key]={input:input,out:out,cfg:cfg};
+          input.addEventListener("input",function(){
+            batch.s[cfg.key]=parseFloat(input.value);
+            out.textContent=cfg.fmt(batch.s[cfg.key]);
+            if(cfg.key!=="intensity"){
+              batch.adjusted=true; updateBatchCurPreset();
+            }
+            scheduleBatchPreview();
+          });
+          lab.addEventListener("dblclick",function(){
+            batch.s[cfg.key]=(cfg.key==="intensity")?100:batch.preset.v[cfg.key];
+            syncBatchSliders(); scheduleBatchPreview();
+          });
+        });
+      });
+      /* preset groups + thumbnail strip, same 66 films */
+      var chips=$("batchPresetGroups");
+      PRESET_GROUPS.forEach(function(g){
+        var chip=document.createElement("button");
+        chip.type="button"; chip.className="chip"; chip.textContent=g.label;
+        chip.setAttribute("aria-pressed",String(g.id===batch.presetGroup));
+        chip.addEventListener("click",function(){ setBatchGroup(g.id); });
+        chips.appendChild(chip);
+        batchGroupChips[g.id]=chip;
+      });
+      var grid=$("batchPresetGrid");
+      PRESETS.forEach(function(p){
+        var btn=document.createElement("button");
+        btn.type="button"; btn.className="preset"; btn.dataset.id=p.id;
+        btn.style.display=inGroup(p,batch.presetGroup)?"":"none";
+        btn.setAttribute("aria-label",p.name+" 프리셋 전체 적용 · "+p.desc);
+        btn.title=p.name+" · "+p.desc;
+        paintLabel(btn,p);
+        var cv=document.createElement("canvas"); cv.width=160; cv.height=160;
+        var nm=document.createElement("span"); nm.className="pname"; nm.textContent=p.name;
+        if(p.name.length>13){ nm.style.justifyContent="flex-start"; nm.style.fontSize="10px"; }
+        btn.appendChild(cv); btn.appendChild(nm);
+        btn.addEventListener("click",function(){ applyBatchPreset(p); });
+        grid.appendChild(btn);
+        batchPresetBtns[p.id]={btn:btn,canvas:cv,preset:p};
+      });
+      Object.keys(batchPresetBtns).forEach(function(id){
+        batchPresetBtns[id].btn.classList.toggle("sel",id===batch.preset.id);
+      });
+      syncBatchSliders(); updateBatchCurPreset(); updateBatchHead();
+
+      $("batchBtn").addEventListener("click",function(){
+        openBatch();
+        if(!batch.items.length) $("batchInput").click();
+      });
+      $("batchAddBtn").addEventListener("click",function(){ $("batchInput").click(); });
+      $("batchBackBtn").addEventListener("click",closeBatch);
+      $("batchInput").addEventListener("change",function(e){
+        addBatchFiles(e.target.files); e.target.value="";
+      });
+      $("batchFrameSel").addEventListener("change",function(){
+        batch.frameTheme=this.value; scheduleBatchPreview();
+      });
+      document.querySelectorAll("[data-batch-color]").forEach(function(btn){
+        btn.addEventListener("click",function(){
+          batch.frameColor=btn.dataset.batchColor;
+          document.querySelectorAll("[data-batch-color]").forEach(function(b){
+            b.setAttribute("aria-pressed",String(b===btn));
+          });
+          scheduleBatchPreview();
+        });
+      });
+      $("batchDateToggle").addEventListener("click",function(){
+        batch.dateStamp=!batch.dateStamp;
+        this.setAttribute("aria-pressed",String(batch.dateStamp));
+        scheduleBatchPreview();
+      });
+      $("batchSaveBtn").addEventListener("click",batchSaveAll);
+      $("batchCancelBtn").addEventListener("click",function(){
+        batch.cancel=true;
+        this.disabled=true; this.textContent="취소 중…";
+      });
+      $("batchSaveCloseBtn").addEventListener("click",function(){
+        $("batchSaveSheet").classList.remove("on");
+      });
+      $("batchSaveSheet").addEventListener("click",function(e){
+        if(e.target===this) this.classList.remove("on");
+      });
+      document.addEventListener("keydown",function(e){
+        if(e.key==="Escape") $("batchSaveSheet").classList.remove("on");
+      });
+      $("batchShareBtn").addEventListener("click",function(){
+        if(!batch.results||!batch.results.length) return;
+        if(navigator.canShare&&navigator.canShare({files:batch.results})){
+          navigator.share({files:batch.results}).then(function(){
+            toast(batch.results.length+"장을 공유했어요. 사진 앱에 저장됐는지 확인해 주세요.",3600);
+          }).catch(function(err){
+            if(err&&err.name!=="AbortError")
+              toast("공유가 안 됐어요. ZIP으로 다운로드해 보세요.",3600);
+          });
+        }else{
+          toast("이 브라우저에서는 공유 저장이 안 돼요. ZIP으로 다운로드하세요.",3600);
+        }
+      });
+      $("batchZipBtn").addEventListener("click",async function(){
+        if(!batch.results||!batch.results.length) return;
+        busy(true,"ZIP 만드는 중…");
+        try{
+          var files=[];
+          for(var i=0;i<batch.results.length;i++){
+            busy(true,"ZIP 만드는 중… "+(i+1)+" / "+batch.results.length+"장");
+            await nextFrame();
+            var buf=await batch.results[i].arrayBuffer();
+            files.push({name:batch.results[i].name,data:new Uint8Array(buf)});
+          }
+          downloadBlob(makeZip(files),
+                       "암실_일괄보정_"+files.length+"장.zip");
+          toast("ZIP 다운로드를 시작했어요.");
+        }catch(err){
+          toast("ZIP을 만들지 못했어요. 장수를 줄여 다시 시도해 주세요.",3600);
+        }
+        busy(false);
+      });
+      window.addEventListener("resize",function(){
+        if(!$("batchState").hidden) fitBatchPreview();
+      });
+    }
+
     /* ================= events ================= */
     function init(){
       preloadBrandLogos(); buildBrandChips();
@@ -3216,6 +4142,7 @@
       favBtn.addEventListener("click",toggleFav);
       $("curPreset").insertAdjacentElement("afterend",favBtn);
       syncSliders(); updateCurPreset();
+      initBatch();
 
       $("chooseBtn").addEventListener("click",function(){ $("fileInput").click(); });
       $("addBtn").addEventListener("click",function(){ $("fileInput").click(); });
@@ -3240,11 +4167,15 @@
         });
       });
       document.addEventListener("drop",function(e){
-        if(e.dataTransfer&&e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+        if(!(e.dataTransfer&&e.dataTransfer.files.length)) return;
+        if(!$("batchState").hidden) addBatchFiles(e.dataTransfer.files);
+        else handleFiles(e.dataTransfer.files);
       });
       document.addEventListener("paste",function(e){
         var items=(e.clipboardData&&e.clipboardData.files)||[];
-        if(items.length) handleFiles(items);
+        if(!items.length) return;
+        if(!$("batchState").hidden) addBatchFiles(items);
+        else handleFiles(items);
       });
       dz.addEventListener("click",function(e){
         if(!(e.target.closest&&e.target.closest("button"))) $("fileInput").click();
@@ -3299,7 +4230,7 @@
           updateFrameUI(); syncExifInputs(); scheduleRender();
         });
       });
-      document.querySelectorAll(".swatch").forEach(function(btn){
+      document.querySelectorAll(".swatch[data-color]").forEach(function(btn){
         btn.addEventListener("click",function(){
           state.frameColor=btn.dataset.color;
           updateFrameUI(); scheduleRender();
